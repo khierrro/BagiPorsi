@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/food_freshness.dart';
+import '../data/photo_check.dart';
 import '../design/bagi_porsi_theme.dart';
 
 AppBar _appBar(String title) => AppBar(
@@ -261,18 +265,35 @@ class _ScanResult {
   final List<_ScanItem> items;
 }
 
-/// Scan kelayakan makanan dari foto. Penilaian memakai waktu masak, batas
-/// aman makanan, dan waktu pengambilan ([evaluateAt]).
+/// Mengambil foto dari kamera atau galeri dan mengembalikan isinya.
+typedef PickFoodPhoto = Future<Uint8List?> Function(ImageSource source);
+
+Future<Uint8List?> _pickWithImagePicker(ImageSource source) async {
+  final file = await ImagePicker().pickImage(
+    source: source,
+    maxWidth: 1280,
+    imageQuality: 85,
+  );
+  return file?.readAsBytes();
+}
+
+/// Scan kelayakan makanan dari foto. Pengguna bisa mengunggah foto sendiri
+/// dari kamera atau galeri; warnanya dianalisis ([PhotoCheck]) lalu digabung
+/// dengan waktu masak, batas aman, dan waktu pengambilan ([evaluateAt]).
 class ScanKelayakanPage extends StatefulWidget {
   const ScanKelayakanPage({
     super.key,
     this.foodName,
     this.imageUrl,
     this.evaluateAt,
+    this.pickPhoto,
   });
 
   final String? foodName;
   final String? imageUrl;
+
+  /// Pengambil foto; bawaan memakai image_picker. Bisa diganti untuk test.
+  final PickFoodPhoto? pickPhoto;
 
   /// Waktu yang dinilai (jadwal pengambilan). Bila kosong, memakai waktu saat ini.
   final DateTime? evaluateAt;
@@ -284,17 +305,35 @@ class ScanKelayakanPage extends StatefulWidget {
 class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(seconds: 3))
-        ..addStatusListener((status) {
-          if (status == AnimationStatus.completed && mounted) {
-            setState(() {
-              _scanning = false;
-              _result = _assess();
-            });
-          }
-        });
+      AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 3),
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() {
+            _scanning = false;
+            _result = _assess();
+          });
+          // Bawa hasil ke layar agar tidak tersembunyi di bawah tombol.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final ctx = _resultKey.currentContext;
+            if (ctx != null && ctx.mounted) {
+              Scrollable.ensureVisible(
+                ctx,
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutCubic,
+                alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+              );
+            }
+          });
+        }
+      });
   bool _scanning = false;
+  bool _analyzing = false;
   _ScanResult? _result;
+  Uint8List? _photo;
+  PhotoCheck? _check;
+  final _resultKey = GlobalKey();
 
   static const _stages = [
     'Menganalisis warna dan permukaan…',
@@ -309,6 +348,60 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     super.dispose();
   }
 
+  Future<void> _pick(ImageSource source) async {
+    final messenger = ScaffoldMessenger.of(context);
+    Uint8List? bytes;
+    try {
+      bytes = await (widget.pickPhoto ?? _pickWithImagePicker)(source);
+    } catch (_) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            source == ImageSource.camera
+                ? 'Kamera tidak bisa dibuka.'
+                : 'Galeri tidak bisa dibuka.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (bytes == null || !mounted) return;
+    setState(() {
+      _photo = bytes;
+      _check = null;
+      _result = null;
+      _analyzing = true;
+    });
+    PhotoCheck? check;
+    try {
+      check = await PhotoCheck.analyze(bytes);
+    } catch (_) {
+      check = null;
+    }
+    if (!mounted || _photo != bytes) return;
+    setState(() {
+      _analyzing = false;
+      _check = check;
+      if (check == null) _photo = null;
+    });
+    if (check == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Foto tidak bisa dibaca. Coba foto lain.'),
+        ),
+      );
+    }
+  }
+
+  void _removePhoto() => setState(() {
+    _photo = null;
+    _check = null;
+    _result = null;
+  });
+
+  bool get _canScan =>
+      !_analyzing && (widget.foodName != null || _photo != null);
+
   void _start() {
     setState(() {
       _scanning = true;
@@ -317,11 +410,79 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     _controller.forward(from: 0);
   }
 
-  /// Penilaian gabungan: kondisi makanan saat ini (yang tampak pada foto)
-  /// dan perkiraan pada jadwal pengambilan. Persentase yang ditampilkan sama
-  /// dengan slider di halaman detail.
+  /// Penilaian gabungan: kondisi makanan pada foto (unggahan pengguna bila
+  /// ada) dan perkiraan pada jadwal pengambilan. Persentase dasarnya sama
+  /// dengan bar kelayakan di halaman detail.
   _ScanResult _assess() {
-    final fresh = FoodFreshness.of(widget.foodName ?? '');
+    final check = _check;
+    if (check != null && check.unclear) {
+      return _ScanResult(
+        fit: false,
+        score: 0,
+        title: 'Foto kurang jelas',
+        advice: check.tooDark
+            ? 'Foto terlalu gelap untuk dinilai. Ambil ulang di tempat yang terang.'
+            : 'Foto terlalu terang untuk dinilai. Hindari cahaya langsung lalu ambil ulang.',
+        items: [
+          _ScanItem(
+            'Pencahayaan foto',
+            check.tooDark ? 'Terlalu gelap' : 'Terlalu terang',
+            _Status.bad,
+          ),
+        ],
+      );
+    }
+
+    final photoItems = check == null
+        ? const [
+            _ScanItem('Warna', 'Normal dan merata', _Status.ok),
+            _ScanItem('Jamur / lendir', 'Tidak terdeteksi', _Status.ok),
+          ]
+        : [
+            _ScanItem('Warna', switch (check.darkSpots) {
+              PhotoLevel.ok => 'Normal dan merata',
+              PhotoLevel.warn => 'Ada bercak gelap',
+              PhotoLevel.bad => 'Banyak bercak gelap',
+            }, _status(check.darkSpots)),
+            _ScanItem('Jamur / lendir', switch (check.mold) {
+              PhotoLevel.ok => 'Tidak terdeteksi',
+              PhotoLevel.warn => 'Ada warna mirip jamur',
+              PhotoLevel.bad => 'Warna jamur terdeteksi',
+            }, _status(check.mold)),
+          ];
+    final photoBad =
+        check != null &&
+        (check.darkSpots == PhotoLevel.bad || check.mold == PhotoLevel.bad);
+    final photoWarn =
+        check != null &&
+        (check.darkSpots == PhotoLevel.warn || check.mold == PhotoLevel.warn);
+    const photoBadAdvice =
+        'Foto menunjukkan tanda pembusukan seperti bercak gelap atau warna jamur. Jangan dimakan.';
+
+    // Foto umum dari Profil: belum ada data waktu masak.
+    if (widget.foodName == null) {
+      final score = (100 - (check?.penalty ?? 0)).clamp(0, 100);
+      return _ScanResult(
+        fit: !photoBad,
+        score: photoBad ? 0 : score,
+        title: photoBad
+            ? 'Tidak layak dikonsumsi'
+            : photoWarn
+            ? 'Periksa lebih teliti'
+            : 'Tampak layak',
+        advice: photoBad
+            ? photoBadAdvice
+            : photoWarn
+            ? 'Ada bagian foto yang perlu dicek langsung. Cium aromanya dan buang bagian yang berubah warna.'
+            : 'Tidak tampak tanda pembusukan pada foto. Tetap cek aroma, tekstur, dan waktu masaknya.',
+        items: [
+          ...photoItems,
+          const _ScanItem('Pencahayaan foto', 'Cukup', _Status.ok),
+        ],
+      );
+    }
+
+    final fresh = FoodFreshness.of(widget.foodName!);
     final now = DateTime.now();
     final at = widget.evaluateAt ?? now;
     final levelNow = fresh.levelAtTime(now);
@@ -330,7 +491,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     final when = FoodFreshness.clock(at);
     final limit = FoodFreshness.clock(fresh.safeUntil());
 
-    // Sudah melewati batas aman saat ini: foto pun tidak layak.
+    // Sudah melewati batas aman saat ini: tidak layak apa pun isi fotonya.
     if (levelNow == FreshnessLevel.tidakLayak) {
       return _ScanResult(
         fit: false,
@@ -338,26 +499,43 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
         title: 'Tidak layak dikonsumsi',
         advice:
             'Makanan sudah melewati batas aman konsumsi ($limit). Jangan dimakan.',
-        items: const [
-          _ScanItem('Warna', 'Berisiko berubah', _Status.warn),
-          _ScanItem('Tekstur', 'Berisiko menurun', _Status.warn),
-          _ScanItem('Jamur / lendir', 'Berisiko muncul', _Status.warn),
-          _ScanItem('Waktu sejak dimasak', 'Melewati batas aman', _Status.bad),
+        items: [
+          if (check == null) ...const [
+            _ScanItem('Warna', 'Berisiko berubah', _Status.warn),
+            _ScanItem('Tekstur', 'Berisiko menurun', _Status.warn),
+            _ScanItem('Jamur / lendir', 'Berisiko muncul', _Status.warn),
+          ] else
+            ...photoItems,
+          const _ScanItem(
+            'Waktu sejak dimasak',
+            'Melewati batas aman',
+            _Status.bad,
+          ),
         ],
       );
     }
 
-    // Kondisi sekarang (foto) mengikuti level saat ini.
+    // Kondisi sekarang mengikuti foto dan level saat ini.
     final nowWarn = levelNow == FreshnessLevel.cukup;
     final items = <_ScanItem>[
-      const _ScanItem('Warna', 'Normal dan merata', _Status.ok),
+      photoItems[0],
       _ScanItem(
         'Tekstur',
         nowWarn ? 'Mulai melunak' : 'Sesuai jenisnya',
         nowWarn ? _Status.warn : _Status.ok,
       ),
-      const _ScanItem('Jamur / lendir', 'Tidak terdeteksi', _Status.ok),
+      photoItems[1],
     ];
+
+    if (photoBad) {
+      return _ScanResult(
+        fit: false,
+        score: 0,
+        title: 'Tidak layak dikonsumsi',
+        advice: photoBadAdvice,
+        items: items,
+      );
+    }
 
     // Layak sekarang, tetapi jadwal pengambilan melewati batas aman.
     if (levelAt == FreshnessLevel.tidakLayak) {
@@ -378,12 +556,14 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
       );
     }
 
-    final warn = levelAt == FreshnessLevel.cukup;
+    final warn = levelAt == FreshnessLevel.cukup || photoWarn;
     return _ScanResult(
       fit: true,
-      score: percent,
+      score: (percent - (check?.penalty ?? 0)).clamp(0, 100),
       title: warn ? 'Layak, konsumsi segera' : 'Layak dikonsumsi',
-      advice: warn
+      advice: photoWarn
+          ? 'Masih dalam batas aman, tetapi ada bagian foto yang perlu dicek langsung. Buang bagian yang berubah warna dan konsumsi dalam ${fresh.leftLabelAt(at)}.'
+          : warn
           ? 'Pada $when makanan masih dalam batas aman, tetapi kualitas mulai menurun. Konsumsi secepatnya dalam ${fresh.leftLabelAt(at)}.'
           : 'Tidak ditemukan tanda pembusukan. Pada $when makanan diperkirakan masih ${level(levelAt)}. Tetap cek aroma sebelum makan.',
       items: [
@@ -391,11 +571,17 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
         _ScanItem(
           'Waktu pada jadwal',
           'Sisa batas aman ${fresh.leftLabelAt(at)}',
-          warn ? _Status.warn : _Status.ok,
+          levelAt == FreshnessLevel.cukup ? _Status.warn : _Status.ok,
         ),
       ],
     );
   }
+
+  static _Status _status(PhotoLevel l) => switch (l) {
+    PhotoLevel.ok => _Status.ok,
+    PhotoLevel.warn => _Status.warn,
+    PhotoLevel.bad => _Status.bad,
+  };
 
   static String level(FreshnessLevel l) => l.label.toLowerCase();
 
@@ -418,7 +604,14 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (url != null)
+              if (_photo != null)
+                Image.memory(
+                  _photo!,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  errorBuilder: (context, error, stackTrace) => placeholder,
+                )
+              else if (url != null)
                 Image.network(
                   url,
                   fit: BoxFit.cover,
@@ -455,6 +648,69 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     );
   }
 
+  Widget _photoSource() {
+    final hint = _analyzing
+        ? 'Membaca foto…'
+        : _photo != null
+        ? 'Foto kamu siap dipindai.'
+        : widget.foodName == null
+        ? 'Unggah foto makanan yang ingin kamu cek.'
+        : 'Pakai foto dari toko, atau unggah foto makananmu sendiri.';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                hint,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: BagiPorsiColors.muted,
+                ),
+              ),
+            ),
+            if (_photo != null && !_analyzing && !_scanning)
+              TextButton(
+                onPressed: _removePhoto,
+                child: const Text('Hapus foto'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = MediaQuery.textScalerOf(context).scale(1);
+            final busy = _scanning || _analyzing;
+            final camera = OutlinedButton.icon(
+              onPressed: busy ? null : () => _pick(ImageSource.camera),
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: const Text('Ambil foto'),
+            );
+            final gallery = OutlinedButton.icon(
+              onPressed: busy ? null : () => _pick(ImageSource.gallery),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const Text('Unggah dari galeri'),
+            );
+            if (constraints.maxWidth / scale < 360) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [camera, const SizedBox(height: 8), gallery],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: camera),
+                const SizedBox(width: 10),
+                Expanded(child: gallery),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final result = _result;
@@ -467,92 +723,97 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  widget.foodName ?? 'Makanan',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: BagiPorsiColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Dinilai untuk pengambilan ${FoodFreshness.clock(at)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: BagiPorsiColors.muted,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _preview(),
-                const SizedBox(height: 14),
-                if (_scanning)
-                  AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) {
-                      final i = (_controller.value * _stages.length).floor();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          LinearProgressIndicator(
-                            value: _controller.value,
-                            minHeight: 6,
-                            borderRadius: BorderRadius.circular(6),
-                            color: BagiPorsiColors.green,
-                            backgroundColor: BagiPorsiColors.mint,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _stages[i >= _stages.length
-                                ? _stages.length - 1
-                                : i],
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: BagiPorsiColors.muted,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  )
-                else
-                  FilledButton.icon(
-                    onPressed: _start,
-                    icon: const Icon(Icons.center_focus_strong_rounded),
-                    label: Text(
-                      result == null ? 'Mulai pindai' : 'Pindai ulang',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    widget.foodName ?? 'Makanan',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: BagiPorsiColors.ink,
                     ),
                   ),
-                if (result != null) ...[
-                  const SizedBox(height: 16),
-                  _ResultCard(result: result),
-                ],
-                const SizedBox(height: 16),
-                const Text(
-                  'Hasil berupa perkiraan dari waktu masak dan kondisi makanan. Tetap periksa aroma dan tekstur langsung sebelum makan.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.5,
-                    color: BagiPorsiColors.muted,
+                  const SizedBox(height: 2),
+                  Text(
+                    'Dinilai untuk pengambilan ${FoodFreshness.clock(at)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: BagiPorsiColors.muted,
+                    ),
                   ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => PanduanKelayakanPage(
-                        foodName: widget.foodName,
-                        imageUrl: widget.imageUrl,
-                        evaluateAt: widget.evaluateAt,
+                  const SizedBox(height: 14),
+                  _preview(),
+                  const SizedBox(height: 10),
+                  _photoSource(),
+                  const SizedBox(height: 14),
+                  if (_scanning)
+                    AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) {
+                        final i = (_controller.value * _stages.length).floor();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            LinearProgressIndicator(
+                              value: _controller.value,
+                              minHeight: 6,
+                              borderRadius: BorderRadius.circular(6),
+                              color: BagiPorsiColors.green,
+                              backgroundColor: BagiPorsiColors.mint,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _stages[i >= _stages.length
+                                  ? _stages.length - 1
+                                  : i],
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: BagiPorsiColors.muted,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    )
+                  else
+                    FilledButton.icon(
+                      onPressed: _canScan ? _start : null,
+                      icon: const Icon(Icons.center_focus_strong_rounded),
+                      label: Text(
+                        result == null ? 'Mulai pindai' : 'Pindai ulang',
                       ),
                     ),
+                  if (result != null) ...[
+                    const SizedBox(height: 16),
+                    _ResultCard(key: _resultKey, result: result),
+                  ],
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Hasil berupa simulasi dari warna foto dan waktu masak, bukan pemeriksaan laboratorium. Tetap periksa aroma dan tekstur langsung sebelum makan.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.5,
+                      color: BagiPorsiColors.muted,
+                    ),
                   ),
-                  child: const Text('Buka panduan cek kelayakan'),
-                ),
-              ],
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => PanduanKelayakanPage(
+                          foodName: widget.foodName,
+                          imageUrl: widget.imageUrl,
+                          evaluateAt: widget.evaluateAt,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Buka panduan cek kelayakan'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -562,7 +823,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.result});
+  const _ResultCard({super.key, required this.result});
   final _ScanResult result;
 
   @override
