@@ -423,27 +423,38 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _CheckoutLine(
-                          'Total · ${widget.quantity} porsi',
-                          _total,
-                          emphasis: true,
+                        // Jarak tepi 16 + 16 sama dengan isi kartu ringkasan,
+                        // sehingga Total sejajar dengan nilai di atasnya.
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _CheckoutLine(
+                            'Total · ${widget.quantity} porsi',
+                            _total,
+                            emphasis: true,
+                          ),
                         ),
                         if (_pickupError != null) ...[
                           const SizedBox(height: 8),
-                          const Text(
-                            'Ubah jadwal pengambilan untuk melanjutkan.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFFB3261E),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              'Ubah jadwal pengambilan untuk melanjutkan.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFFB3261E),
+                              ),
                             ),
                           ),
                         ] else if (location == null) ...[
                           const SizedBox(height: 8),
-                          const Text(
-                            'Pilih lokasi pengguna untuk melanjutkan.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: BagiPorsiColors.muted,
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              'Pilih lokasi pengguna untuk melanjutkan.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: BagiPorsiColors.muted,
+                              ),
                             ),
                           ),
                         ],

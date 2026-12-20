@@ -109,6 +109,15 @@ void main() {
     final label = tester.getTopRight(find.text('Jumlah porsi')).dx;
     expect(porsi, moreOrLessEquals(bayar));
     expect(porsi - label, greaterThan(200));
+    // Total di bar bawah sejajar dengan Total di kartu ringkasan.
+    final totals = find.byWidgetPredicate(
+      (w) => w is Text && w.data == 'Rp 10.000' && w.style?.fontSize == 20,
+    );
+    expect(totals, findsNWidgets(2));
+    expect(
+      tester.getTopRight(totals.first).dx,
+      moreOrLessEquals(tester.getTopRight(totals.last).dx),
+    );
 
     await tester.tap(find.text('Konfirmasi klaim'));
     await tester.pumpAndSettle();
