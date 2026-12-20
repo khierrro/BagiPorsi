@@ -178,6 +178,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Detail menampilkan waktu produksi dari toko', (tester) async {
+    await tester.pumpWidget(_detailApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Waktu produksi'), findsOneWidget);
+    expect(find.text('Jadwal pengambilan'), findsNothing);
+    expect(find.textContaining('Dimasak oleh toko.'), findsOneWidget);
+    // Hanya informasi: tidak membuka pemilih tanggal.
+    await tester.ensureVisible(find.text('Tanggal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tanggal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Tanya toko membuka chat dengan draf pesan', (tester) async {
     await tester.pumpWidget(_detailApp());
     await tester.pumpAndSettle();

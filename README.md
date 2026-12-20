@@ -20,9 +20,9 @@
 Berbeda dari aplikasi pesan-antar makanan biasa, BagiPorsi menempatkan **keamanan pangan dan pengurangan food waste** sebagai inti pengalaman:
 
 - **Informasi keamanan pangan** pada setiap makanan: waktu dimasak, **level** (`Segar`, `Baik`, `Cukup`, `Tidak layak`), **persentase kelayakan** (bar penunjuk statis), **batas konsumsi**, dan cara penyimpanan. Semua waktu dihitung dinamis dari tanggal dan jam saat aplikasi diakses, format `dd/MM/yyyy, HH.mm`.
-- **Jadwal pengambilan pilihan pengguna** (tanggal dan jam). Persentase dan level kelayakan dinilai **pada jam pengambilan** itu. Jadwal yang melewati batas aman makanan ditolak.
+- **Waktu produksi** dari toko (tanggal dan jam makanan dibuat) di Detail Makanan. Persentase dan level kelayakan dinilai untuk perkiraan waktu ambil (30 menit dari sekarang), dan makanan yang melewati batas aman tidak bisa diambil.
 - **Panduan cek kelayakan makanan** (lihat, cium, raba, cek waktu) dengan tips khusus per makanan.
-- **Scan kelayakan** dari foto makanan (layak/tidak layak beserta indikatornya) yang dinilai pada jadwal pengambilan. Pengguna bisa **mengunggah foto sendiri** dari kamera atau galeri (`image_picker`); warna foto dianalisis untuk pencahayaan, bercak gelap, dan warna mirip jamur (simulasi, bukan model AI).
+- **Scan kelayakan** dari foto makanan (layak/tidak layak beserta indikatornya) yang dinilai pada perkiraan waktu ambil. Pengguna bisa **mengunggah foto sendiri** dari kamera atau galeri (`image_picker`); warna foto dianalisis untuk pencahayaan, bercak gelap, dan warna mirip jamur (simulasi, bukan model AI).
 - **Food waste yang telah dikurangi** (kg) dan estimasi emisi CO₂e yang dihindari, tampil di Beranda, Profil, dan Dampak Baikmu. Asumsi: 0,4 kg per porsi dan 2,5 kg CO₂e per kg makanan.
 
 ## Fitur Utama

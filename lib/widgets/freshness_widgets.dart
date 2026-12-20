@@ -196,11 +196,6 @@ class FreshnessPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _row(
-            Icons.soup_kitchen_outlined,
-            '${f.process} pada',
-            FoodFreshness.clock(f.cookedAt()),
-          ),
-          _row(
             Icons.event_available_outlined,
             'Konsumsi sebelum',
             FoodFreshness.clock(f.safeUntil()),
@@ -242,60 +237,21 @@ class FreshnessPanel extends StatelessWidget {
   );
 }
 
-/// Pemilih jadwal pengambilan: tanggal dan jam dipilih sendiri oleh pengguna.
-class PickupScheduleCard extends StatelessWidget {
-  const PickupScheduleCard({
+/// Waktu produksi makanan dari toko (hanya informasi, tidak bisa diubah).
+class ProductionTimeCard extends StatelessWidget {
+  const ProductionTimeCard({
     super.key,
-    required this.pickupAt,
+    required this.producedAt,
     required this.safeUntil,
-    required this.onChanged,
+    required this.process,
     this.error,
   });
 
-  final DateTime pickupAt, safeUntil;
-  final ValueChanged<DateTime> onChanged;
+  final DateTime producedAt, safeUntil;
+
+  /// Cara makanan dibuat, misalnya "Dipanggang" atau "Dimasak".
+  final String process;
   final String? error;
-
-  static DateTime _dateOnly(DateTime t) => DateTime(t.year, t.month, t.day);
-
-  Future<void> _pickDate(BuildContext context) async {
-    final today = _dateOnly(DateTime.now());
-    final last = _dateOnly(safeUntil).isBefore(today)
-        ? today
-        : _dateOnly(safeUntil);
-    var initial = _dateOnly(pickupAt);
-    if (initial.isBefore(today)) initial = today;
-    if (initial.isAfter(last)) initial = last;
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: today,
-      lastDate: last,
-      helpText: 'Pilih tanggal pengambilan',
-    );
-    if (date == null) return;
-    onChanged(
-      DateTime(date.year, date.month, date.day, pickupAt.hour, pickupAt.minute),
-    );
-  }
-
-  Future<void> _pickTime(BuildContext context) async {
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(pickupAt),
-      helpText: 'Pilih jam pengambilan',
-    );
-    if (time == null) return;
-    onChanged(
-      DateTime(
-        pickupAt.year,
-        pickupAt.month,
-        pickupAt.day,
-        time.hour,
-        time.minute,
-      ),
-    );
-  }
 
   String _date(DateTime t) =>
       '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}/${t.year}';
@@ -322,22 +278,18 @@ class PickupScheduleCard extends StatelessWidget {
             Expanded(
               flex: 3,
               child: _field(
-                context,
                 label: 'Tanggal',
-                value: _date(pickupAt),
+                value: _date(producedAt),
                 icon: Icons.calendar_today_outlined,
-                onTap: () => _pickDate(context),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               flex: 2,
               child: _field(
-                context,
                 label: 'Jam',
-                value: _time(pickupAt),
+                value: _time(producedAt),
                 icon: Icons.schedule_rounded,
-                onTap: () => _pickTime(context),
               ),
             ),
           ],
@@ -345,7 +297,7 @@ class PickupScheduleCard extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           error ??
-              'Makanan ini layak dikonsumsi hingga ${FoodFreshness.clock(safeUntil)}.',
+              '$process oleh toko. Layak dikonsumsi hingga ${FoodFreshness.clock(safeUntil)}.',
           style: TextStyle(
             fontSize: 12,
             height: 1.4,
@@ -359,20 +311,20 @@ class PickupScheduleCard extends StatelessWidget {
     ),
   );
 
-  Widget _field(
-    BuildContext context, {
+  Widget _field({
     required String label,
     required String value,
     required IconData icon,
-    required VoidCallback onTap,
-  }) => Material(
-    color: BagiPorsiColors.canvas,
-    borderRadius: BorderRadius.circular(14),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
+  }) => Semantics(
+    label: '$label produksi',
+    value: value,
+    child: ExcludeSemantics(
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: BagiPorsiColors.canvas,
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Row(
           children: [
             Icon(icon, size: 18, color: BagiPorsiColors.green),

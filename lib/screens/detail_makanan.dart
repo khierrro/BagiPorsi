@@ -41,7 +41,6 @@ class DetailMakanan extends StatefulWidget {
 
 class _DetailMakananState extends State<DetailMakanan> {
   late int _quantity;
-  late DateTime _pickupAt;
   late bool _isFavorite;
   ClaimStore? _claims;
   bool _ownsClaims = false;
@@ -116,14 +115,14 @@ class _DetailMakananState extends State<DetailMakanan> {
   void initState() {
     super.initState();
     _quantity = widget.portionsLeft > 0 ? 1 : 0;
-    _pickupAt = _defaultPickup();
     _isFavorite = widget.initialIsFavorite;
   }
 
   FoodFreshness get _fresh => FoodFreshness.of(widget.foodName);
 
-  /// Jadwal awal: 30 menit dari sekarang, atau sebelum batas aman bila lebih dekat.
-  DateTime _defaultPickup() {
+  /// Perkiraan waktu ambil untuk menilai kelayakan: 30 menit dari sekarang,
+  /// atau sebelum batas aman bila lebih dekat.
+  DateTime get _pickupAt {
     final now = DateTime.now();
     final base = DateTime(
       now.year,
@@ -139,13 +138,9 @@ class _DetailMakananState extends State<DetailMakanan> {
   }
 
   String? get _pickupError {
-    final now = DateTime.now();
-    if (_pickupAt.isBefore(now.subtract(const Duration(minutes: 1)))) {
-      return 'Jadwal pengambilan tidak boleh sudah lewat.';
-    }
     final limit = _fresh.safeUntil();
     if (!_pickupAt.isBefore(limit)) {
-      return 'Pada jadwal ini makanan sudah tidak layak dikonsumsi. Pilih waktu sebelum ${FoodFreshness.clock(limit)}.';
+      return 'Makanan ini sudah melewati batas aman konsumsi (${FoodFreshness.clock(limit)}).';
     }
     return null;
   }
@@ -230,17 +225,13 @@ class _DetailMakananState extends State<DetailMakanan> {
                           const SizedBox(height: 12),
                           _buildFeaturedMenuCard(),
                           const SizedBox(height: 22),
-                          const Text(
-                            'Jadwal pengambilan',
-                            style: _sectionTitle,
-                          ),
+                          const Text('Waktu produksi', style: _sectionTitle),
                           const SizedBox(height: 10),
-                          PickupScheduleCard(
-                            pickupAt: _pickupAt,
+                          ProductionTimeCard(
+                            producedAt: _fresh.cookedAt(),
                             safeUntil: _fresh.safeUntil(),
+                            process: _fresh.process,
                             error: _pickupError,
-                            onChanged: (value) =>
-                                setState(() => _pickupAt = value),
                           ),
                           const SizedBox(height: 22),
                           const Text('Keamanan makanan', style: _sectionTitle),
