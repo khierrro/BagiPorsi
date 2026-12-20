@@ -102,6 +102,14 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
+    // Nilai ringkasan rata kanan: berakhir di tepi kanan yang sama,
+    // bukan berhenti di tengah baris.
+    final porsi = tester.getTopRight(find.text('1 porsi')).dx;
+    final bayar = tester.getTopRight(find.text('Tunai saat ambil')).dx;
+    final label = tester.getTopRight(find.text('Jumlah porsi')).dx;
+    expect(porsi, moreOrLessEquals(bayar));
+    expect(porsi - label, greaterThan(200));
+
     await tester.tap(find.text('Konfirmasi klaim'));
     await tester.pumpAndSettle();
     expect(store.active.single.pickupAt, pickup);

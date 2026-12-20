@@ -509,14 +509,19 @@ class _CheckoutLine extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 16),
+      // Flexible saja membuat nilai menyusut lalu berhenti di tengah baris;
+      // Align mendorongnya ke tepi kanan.
       Flexible(
-        child: Text(
-          value,
-          textAlign: TextAlign.right,
-          style: TextStyle(
-            fontSize: emphasis ? 20 : 13,
-            fontWeight: emphasis ? FontWeight.w800 : FontWeight.w600,
-            color: BagiPorsiColors.green,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: emphasis ? 20 : 13,
+              fontWeight: emphasis ? FontWeight.w800 : FontWeight.w600,
+              color: BagiPorsiColors.green,
+            ),
           ),
         ),
       ),
