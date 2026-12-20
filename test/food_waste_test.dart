@@ -108,11 +108,7 @@ void main() {
     Widget panel(DateTime at) => MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: FreshnessPanel(
-            foodName: 'Paket Buah Campur',
-            imageUrl: '',
-            evaluateAt: at,
-          ),
+          child: FreshnessPanel(foodName: 'Paket Buah Campur', evaluateAt: at),
         ),
       ),
     );
@@ -121,6 +117,9 @@ void main() {
     // Hanya penunjuk: bar statis, tanpa slider yang bisa digeser.
     expect(find.byType(Slider), findsNothing);
     expect(find.byKey(const ValueKey('freshness-bar')), findsOneWidget);
+    // Makanan di Detail sudah diperiksa pemiliknya: tanpa panduan & scan.
+    expect(find.text('Panduan cek'), findsNothing);
+    expect(find.text('Scan foto'), findsNothing);
 
     await tester.pumpWidget(
       panel(DateTime.now().add(const Duration(hours: 6))),

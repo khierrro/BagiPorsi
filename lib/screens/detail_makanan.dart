@@ -247,7 +247,6 @@ class _DetailMakananState extends State<DetailMakanan> {
                           const SizedBox(height: 10),
                           FreshnessPanel(
                             foodName: widget.foodName,
-                            imageUrl: widget.imageUrl,
                             evaluateAt: _pickupAt,
                           ),
                           const SizedBox(height: 22),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../data/food_freshness.dart';
 import '../design/bagi_porsi_theme.dart';
-import '../screens/cek_kelayakan.dart';
 
 /// Label kecil tingkat keamanan makanan (Segar / Baik / Cukup).
 class FreshnessBadge extends StatelessWidget {
@@ -72,11 +71,10 @@ class FreshnessPanel extends StatelessWidget {
   const FreshnessPanel({
     super.key,
     required this.foodName,
-    required this.imageUrl,
     required this.evaluateAt,
   });
 
-  final String foodName, imageUrl;
+  final String foodName;
   final DateTime evaluateAt;
 
   @override
@@ -208,53 +206,6 @@ class FreshnessPanel extends StatelessWidget {
             FoodFreshness.clock(f.safeUntil()),
           ),
           _row(Icons.kitchen_outlined, 'Penyimpanan', f.storage),
-          const SizedBox(height: 14),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final guide = OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => PanduanKelayakanPage(
-                      foodName: foodName,
-                      imageUrl: imageUrl,
-                      evaluateAt: evaluateAt,
-                    ),
-                  ),
-                ),
-                icon: const Icon(Icons.fact_check_outlined, size: 18),
-                label: const Text('Panduan cek'),
-              );
-              final scan = OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => ScanKelayakanPage(
-                      foodName: foodName,
-                      imageUrl: imageUrl,
-                      evaluateAt: evaluateAt,
-                    ),
-                  ),
-                ),
-                icon: const Icon(Icons.document_scanner_outlined, size: 18),
-                label: const Text('Scan foto'),
-              );
-              // Layar sempit atau teks besar: tombol ditumpuk agar label
-              // tidak terpotong di tengah kata.
-              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-              if (constraints.maxWidth / scale < 300) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [guide, const SizedBox(height: 8), scan],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(child: guide),
-                  const SizedBox(width: 12),
-                  Expanded(child: scan),
-                ],
-              );
-            },
-          ),
         ],
       ),
     );
