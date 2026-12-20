@@ -560,7 +560,7 @@ class _ListingMakananState extends State<ListingMakanan>
 
   Widget _buildNavbarSearch(String query, Color fillColor) => AppSearchBar(
     controller: _searchController,
-    hintText: 'Kamu pesan apa nih?',
+    hintText: 'Cari makanan',
     clearTooltip: 'Hapus pencarian',
     fillColor: fillColor,
     onChanged: (_) => setState(() {}),
@@ -623,6 +623,7 @@ class _ListingMakananState extends State<ListingMakanan>
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Colors.white,
       builder: (sheetContext) => SafeArea(
@@ -646,11 +647,18 @@ class _ListingMakananState extends State<ListingMakanan>
                 child: GridView.builder(
                   shrinkWrap: true,
                   itemCount: _categories.length,
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 92,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: math.max(
+                      1,
+                      ((MediaQuery.sizeOf(context).width - 24) /
+                              (MediaQuery.textScalerOf(context).scale(11) *
+                                  7.5))
+                          .floor(),
+                    ),
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 8,
-                    mainAxisExtent: 98,
+                    mainAxisExtent:
+                        66 + MediaQuery.textScalerOf(context).scale(11) * 2.6,
                   ),
                   itemBuilder: (context, index) {
                     final category = _categories[index];
@@ -757,7 +765,7 @@ class _ListingMakananState extends State<ListingMakanan>
                 final category = _categories[index];
                 final selected = _selectedCategory == category;
                 return SizedBox(
-                  width: 78,
+                  width: 78 * MediaQuery.textScalerOf(context).scale(11) / 11,
                   child: Semantics(
                     button: true,
                     selected: selected,
@@ -825,11 +833,12 @@ class _ListingMakananState extends State<ListingMakanan>
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Colors.white,
       builder: (sheetContext) => SafeArea(
         top: false,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -876,11 +885,12 @@ class _ListingMakananState extends State<ListingMakanan>
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Colors.white,
       builder: (sheetContext) => SafeArea(
         top: false,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -927,10 +937,11 @@ class _ListingMakananState extends State<ListingMakanan>
     final hasPreference = _selectedPreference != 'Semua';
     final hasSort = _sortBy != 'Rekomendasi';
     final hasAnyFilter = hasCategory || hasPreference || hasSort;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
+      child: Wrap(
+        runSpacing: 8,
+        spacing: 8,
         children: [
           if (hasCategory) ...[
             _FilterPillButton(
@@ -940,7 +951,6 @@ class _ListingMakananState extends State<ListingMakanan>
               selected: true,
               onTap: _showCategoryGrid,
             ),
-            const SizedBox(width: 8),
           ],
           _FilterPillButton(
             icon: Icons.swap_vert_rounded,
@@ -949,7 +959,6 @@ class _ListingMakananState extends State<ListingMakanan>
             selected: hasSort,
             onTap: _showSortSheet,
           ),
-          const SizedBox(width: 8),
           _FilterPillButton(
             icon: Icons.restaurant_rounded,
             label: hasPreference ? _selectedPreference : 'Preferensi',
@@ -958,7 +967,6 @@ class _ListingMakananState extends State<ListingMakanan>
             onTap: _showPreferenceSheet,
           ),
           if (hasAnyFilter) ...[
-            const SizedBox(width: 8),
             _FilterPillButton(
               icon: Icons.restart_alt_rounded,
               label: 'Reset',
@@ -1055,12 +1063,14 @@ class _FilterPillButton extends StatelessWidget {
               Icon(icon, size: 16, color: fgColor),
               if (label != null) ...[
                 const SizedBox(width: 6),
-                Text(
-                  label!,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: fgColor,
+                Flexible(
+                  child: Text(
+                    label!,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: fgColor,
+                    ),
                   ),
                 ),
               ],
@@ -1373,23 +1383,30 @@ class FoodCard extends StatelessWidget {
                                 Positioned(
                                   top: 6,
                                   left: 6,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isFree
-                                          ? _green
-                                          : BagiPorsiColors.orange,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      isFree ? 'Gratis' : 'Hemat',
-                                      style: const TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
+                                  right: 6,
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isFree
+                                            ? _green
+                                            : BagiPorsiColors.orange,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          isFree ? 'Gratis' : 'Hemat',
+                                          style: const TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1405,8 +1422,6 @@ class FoodCard extends StatelessWidget {
                             children: [
                               Text(
                                 foodName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 15,
                                   height: 1.25,
@@ -1443,8 +1458,6 @@ class FoodCard extends StatelessWidget {
                                   ),
                                   Text(
                                     merchantName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,

@@ -17,6 +17,49 @@ void main() {
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
   });
 
+  for (final size in const [Size(320, 640), Size(390, 844), Size(430, 932)]) {
+    testWidgets('Navigasi dan scan dapat dijangkau pada $size, teks 200%', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(const BagiPorsiApp());
+      await tester.pumpAndSettle();
+      for (final label in ['Peta', 'Klaim', 'Chat', 'Profil']) {
+        final tab = find.text(label).hitTestable();
+        expect(tab, findsOneWidget);
+        await tester.tap(tab);
+        await tester.pumpAndSettle();
+      }
+      final scan = find.text('Scan kelayakan makanan');
+      await tester.scrollUntilVisible(
+        scan.hitTestable(),
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(scan);
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Ambil foto',
+        'Unggah dari galeri',
+        'Buka panduan cek kelayakan',
+      ]) {
+        final button = find.text(label);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        expect(button.hitTestable(), findsOneWidget);
+      }
+      await tester.tap(find.text('Buka panduan cek kelayakan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Panduan Cek Kelayakan'), findsOneWidget);
+    });
+  }
+
   testWidgets('Beranda tampil saat aplikasi dibuka', (tester) async {
     await tester.pumpWidget(const BagiPorsiApp());
     await tester.pumpAndSettle();

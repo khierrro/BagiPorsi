@@ -217,8 +217,6 @@ class _ProfilState extends State<Profil> {
                 children: [
                   Text(
                     _profile.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -237,8 +235,6 @@ class _ProfilState extends State<Profil> {
                       Flexible(
                         child: Text(
                           level,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             color: BagiPorsiColors.muted,
@@ -264,14 +260,25 @@ class _ProfilState extends State<Profil> {
         const SizedBox(height: 14),
         const Divider(height: 1, color: BagiPorsiColors.border),
         const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _stat('$points', 'Poin terkumpul', _showPoints)),
-            Expanded(child: _stat('$rescued', 'Porsi', _showImpact)),
-            Expanded(child: _stat(wasteLabel, 'Food waste', _showImpact)),
-          ],
-        ),
+        if (MediaQuery.textScalerOf(context).scale(14) * 21 >
+            MediaQuery.sizeOf(context).width - 64)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _stat('$points', 'Poin terkumpul', _showPoints),
+              _stat('$rescued', 'Porsi', _showImpact),
+              _stat(wasteLabel, 'Food waste', _showImpact),
+            ],
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _stat('$points', 'Poin terkumpul', _showPoints)),
+              Expanded(child: _stat('$rescued', 'Porsi', _showImpact)),
+              Expanded(child: _stat(wasteLabel, 'Food waste', _showImpact)),
+            ],
+          ),
       ],
     ),
   );
@@ -285,8 +292,6 @@ class _ProfilState extends State<Profil> {
         children: [
           Text(
             value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
@@ -329,34 +334,19 @@ class _ProfilState extends State<Profil> {
           title,
           style: const TextStyle(fontSize: 14, color: BagiPorsiColors.ink),
         ),
-        subtitle: subtitle == null
+        subtitle: (subtitle ?? detail) == null
             ? null
             : Text(
-                subtitle,
+                (subtitle ?? detail)!,
                 style: const TextStyle(
                   fontSize: 12,
                   color: BagiPorsiColors.muted,
                 ),
               ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (detail != null) ...[
-              Text(
-                detail,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: BagiPorsiColors.muted,
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-            const Icon(
-              Icons.chevron_right,
-              size: 19,
-              color: BagiPorsiColors.muted,
-            ),
-          ],
+        trailing: const Icon(
+          Icons.chevron_right,
+          size: 19,
+          color: BagiPorsiColors.muted,
         ),
         onTap: onTap,
       ),

@@ -47,10 +47,10 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
   String _filter = 'Terdekat';
   String? _selectedMerchant;
   static const _positions = [
-    Alignment(-.58, -.52),
-    Alignment(.44, -.30),
-    Alignment(-.40, .06),
-    Alignment(.52, .20),
+    Alignment(-.9, -1),
+    Alignment(.45, -1),
+    Alignment(-.75, 1),
+    Alignment(.55, 1),
   ];
 
   static const _filters = [
@@ -155,6 +155,10 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
+                    final compact =
+                        constraints.maxHeight < 480 ||
+                        constraints.maxWidth < 400 ||
+                        MediaQuery.textScalerOf(context).scale(12) > 16;
                     if (constraints.maxHeight < 260 || keyboardOpen) {
                       return ListView(
                         keyboardDismissBehavior:
@@ -182,24 +186,26 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
                             right: 0,
                             child: _buildFilterBar(floating: true),
                           ),
-                          const Positioned(
-                            top: 62,
-                            left: 16,
-                            child: InfoPill(
-                              'Peta ilustrasi · toko contoh',
-                              icon: Icons.info_outline,
-                              color: Color(0xFF597168),
-                              background: Colors.white,
+                          if (!compact)
+                            const Positioned(
+                              top: 62,
+                              left: 16,
+                              child: InfoPill(
+                                'Peta ilustrasi · toko contoh',
+                                icon: Icons.info_outline,
+                                color: Color(0xFF597168),
+                                background: Colors.white,
+                              ),
                             ),
-                          ),
                           for (final food in foods)
                             Positioned.fill(
-                              top: 60,
-                              bottom: constraints.maxHeight * .32,
+                              top: compact ? 64 : 102,
+                              bottom:
+                                  constraints.maxHeight * (compact ? .38 : .48),
                               child: Align(
                                 alignment:
                                     _positions[foodCatalog.indexOf(food)],
-                                child: _buildMapMarker(food),
+                                child: _buildMapMarker(food, compact),
                               ),
                             ),
                           Positioned(
@@ -226,7 +232,7 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
                           ),
                           DraggableScrollableSheet(
                             controller: _sheet,
-                            initialChildSize: .48,
+                            initialChildSize: compact ? .38 : .48,
                             minChildSize: .26,
                             maxChildSize: .88,
                             builder: (context, scrollController) => Container(
@@ -298,12 +304,14 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
                                               color: BagiPorsiColors.green,
                                             ),
                                             SizedBox(width: 4),
-                                            Text(
-                                              'Self Pick-Up',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: BagiPorsiColors.green,
+                                            Flexible(
+                                              child: Text(
+                                                'Ambil sendiri',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: BagiPorsiColors.green,
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -311,6 +319,8 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
                                       ),
                                     ],
                                   ),
+                                  if (compact)
+                                    const Text('Peta ilustrasi · toko contoh'),
                                   const SizedBox(height: 3),
                                   const Text(
                                     'Tarik ke atas untuk melihat semua makanan · Bebas ongkir',
@@ -396,8 +406,7 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      _profile.location ??
-                                          'Pilih area di sekitarmu',
+                                      _profile.location ?? 'Pilih area',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -426,7 +435,7 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
             if (!_keyboardOpen) const SizedBox(height: 10),
             AppSearchBar(
               controller: _search,
-              hintText: 'Cari makanan atau toko...',
+              hintText: 'Cari makanan',
               clearTooltip: 'Hapus pencarian peta',
               onChanged: (_) => setState(() {}),
               onClear: () => setState(() {}),
@@ -497,7 +506,7 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _buildMapMarker(FoodListing food) {
+  Widget _buildMapMarker(FoodListing food, bool compact) {
     final selected = _selectedMerchant == food.merchantName;
     final badgeColor = food.isFree
         ? BagiPorsiColors.green
@@ -507,71 +516,93 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
       label: 'Pilih ${food.merchantName}, ${food.discountPrice}',
       child: GestureDetector(
         onTap: () => _select(food),
-        child: AnimatedScale(
-          scale: selected ? 1.08 : 1.0,
-          duration: const Duration(milliseconds: 180),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: selected ? BagiPorsiColors.ink : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: selected ? BagiPorsiColors.ink : badgeColor,
-                    width: 1.5,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x29183C32),
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: selected ? badgeColor : badgeColor,
-                        shape: BoxShape.circle,
-                      ),
+        child: compact
+            ? Tooltip(
+                message: '${food.merchantName} · ${food.discountPrice}',
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Center(
+                    child: CircleAvatar(
+                      backgroundColor: selected
+                          ? BagiPorsiColors.ink
+                          : badgeColor,
                       child: Icon(
                         food.isFree
-                            ? Icons.volunteer_activism_rounded
-                            : Icons.restaurant_rounded,
-                        size: 13,
+                            ? Icons.volunteer_activism
+                            : Icons.restaurant,
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      food.discountPrice,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: selected ? Colors.white : BagiPorsiColors.ink,
+                  ),
+                ),
+              )
+            : AnimatedScale(
+                scale: selected ? 1.08 : 1.0,
+                duration: const Duration(milliseconds: 180),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected ? BagiPorsiColors.ink : Colors.white,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: selected ? BagiPorsiColors.ink : badgeColor,
+                          width: 1.5,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x29183C32),
+                            blurRadius: 10,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: selected ? badgeColor : badgeColor,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              food.isFree
+                                  ? Icons.volunteer_activism_rounded
+                                  : Icons.restaurant_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            food.discountPrice,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: selected
+                                  ? Colors.white
+                                  : BagiPorsiColors.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    CustomPaint(
+                      size: const Size(12, 6),
+                      painter: _PinPointerPainter(
+                        color: selected ? BagiPorsiColors.ink : badgeColor,
                       ),
                     ),
                   ],
                 ),
               ),
-              CustomPaint(
-                size: const Size(12, 6),
-                painter: _PinPointerPainter(
-                  color: selected ? BagiPorsiColors.ink : badgeColor,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

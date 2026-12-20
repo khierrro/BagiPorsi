@@ -486,8 +486,6 @@ class _DetailMakananState extends State<DetailMakanan> {
                     Flexible(
                       child: Text(
                         'Pelayanan Bagus',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -501,8 +499,6 @@ class _DetailMakananState extends State<DetailMakanan> {
               const SizedBox(height: 6),
               Text(
                 widget.merchantName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: BagiPorsiColors.ink,
                   fontSize: 18,
@@ -513,8 +509,6 @@ class _DetailMakananState extends State<DetailMakanan> {
               const SizedBox(height: 2),
               Text(
                 '- Sekitar ${widget.distance}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: BagiPorsiColors.muted,
                   fontSize: 12,
@@ -622,10 +616,8 @@ class _DetailMakananState extends State<DetailMakanan> {
                         ? BagiPorsiColors.green
                         : const Color(0xFFEF6C00),
                     child: Text(
-                      widget.isFree ? 'Porsi gratis' : 'Harga hemat',
+                      widget.isFree ? 'Gratis' : 'Hemat',
                       textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,

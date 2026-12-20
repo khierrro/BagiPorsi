@@ -13,9 +13,12 @@ AppBar _appBar(String title) => AppBar(
   surfaceTintColor: Colors.transparent,
   elevation: 0,
   scrolledUnderElevation: 0,
-  title: Text(
-    title,
-    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+  title: FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      title,
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+    ),
   ),
   bottom: const PreferredSize(
     preferredSize: Size.fromHeight(1),
@@ -354,6 +357,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     try {
       bytes = await (widget.pickPhoto ?? _pickWithImagePicker)(source);
     } catch (_) {
+      if (!mounted || !messenger.mounted) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -657,8 +661,6 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                         Flexible(
                           child: Text(
                             'Simulasi pemeriksaan visual',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,

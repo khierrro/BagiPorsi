@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:zerohunger/data/photo_check.dart';
@@ -68,6 +69,45 @@ void main() {
       expect(check.penalty, greaterThan(0));
     });
   });
+
+  for (final source in [ImageSource.camera, ImageSource.gallery]) {
+    final camera = source == ImageSource.camera;
+    final action = camera ? 'Ambil foto' : 'Unggah dari galeri';
+    final failure = camera
+        ? 'Kamera tidak bisa dibuka.'
+        : 'Galeri tidak bisa dibuka.';
+    testWidgets('$action bisa dicoba lagi setelah izin ditolak dan batal', (
+      tester,
+    ) async {
+      final requests = <ImageSource>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ScanKelayakanPage(
+            pickPhoto: (selected) async {
+              requests.add(selected);
+              if (requests.length == 1) {
+                throw PlatformException(code: 'access_denied');
+              }
+              return null;
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(find.text(failure), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(requests, [source, source]);
+      expect(find.text(failure), findsNothing);
+      expect(find.text('Hapus foto'), findsNothing);
+      final scan = find.widgetWithText(FilledButton, 'Mulai pindai');
+      expect(tester.widget<FilledButton>(scan).onPressed, isNull);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Foto dari galeri dipakai untuk pemindaian', (tester) async {
     final bytes = await tester.runAsync(() => _png(const Color(0xFFC48C52)));

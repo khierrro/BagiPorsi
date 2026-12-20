@@ -100,7 +100,7 @@ class _PilihRestoranState extends State<PilihRestoran> {
             const SizedBox(height: 12),
             AppSearchBar(
               controller: _searchController,
-              hintText: 'Cari restoran atau makanan...',
+              hintText: 'Cari restoran',
               clearTooltip: 'Hapus pencarian restoran',
               onChanged: (_) => setState(() {}),
               onClear: () => setState(() {}),
@@ -283,8 +283,6 @@ class _PilihRestoranState extends State<PilihRestoran> {
               Flexible(
                 child: Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,

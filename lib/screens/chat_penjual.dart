@@ -63,19 +63,24 @@ class _ChatPenjualState extends State<ChatPenjual> {
         ),
         title: Row(
           children: [
-            FoodPhoto(food: widget.restaurant, size: 40, radius: 14),
-            const SizedBox(width: 12),
+            if (MediaQuery.sizeOf(context).width >= 360) ...[
+              FoodPhoto(food: widget.restaurant, size: 40, radius: 14),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.restaurant.merchantName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.restaurant.merchantName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -92,7 +97,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
                       const SizedBox(width: 5),
                       const Flexible(
                         child: Text(
-                          'Percakapan dengan toko',
+                          'Chat toko',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -202,17 +207,19 @@ class _ChatPenjualState extends State<ChatPenjual> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FoodPhoto(food: widget.restaurant, size: 50, radius: 12),
-              const SizedBox(width: 12),
+              if (MediaQuery.sizeOf(context).width >
+                  MediaQuery.textScalerOf(context).scale(13) * 20) ...[
+                FoodPhoto(food: widget.restaurant, size: 50, radius: 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       widget.restaurant.foodName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
