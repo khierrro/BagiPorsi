@@ -11,7 +11,7 @@ List<String> foodNames(WidgetTester tester) => tester
     .toList();
 
 Future<void> showResults(WidgetTester tester) async {
-  final heading = find.text('Selamatkan makanan hari ini');
+  final heading = find.textContaining('pilihan makanan tersedia');
   await tester.scrollUntilVisible(
     heading,
     150,

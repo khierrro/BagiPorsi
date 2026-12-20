@@ -161,7 +161,7 @@ class _PilihRestoranState extends State<PilihRestoran> {
                       child: Row(
                         children: [
                           Expanded(child: _tab('Aktif', false)),
-                          Expanded(child: _tab('Selesai', true)),
+                          Expanded(child: _tab('Ditutup', true)),
                         ],
                       ),
                     ),
@@ -174,7 +174,7 @@ class _PilihRestoranState extends State<PilihRestoran> {
                             children: [
                               Text(
                                 _completed
-                                    ? 'Percakapan selesai'
+                                    ? 'Percakapan ditutup'
                                     : 'Pilih restoran',
                                 style: const TextStyle(
                                   fontSize: 18,
@@ -223,7 +223,7 @@ class _PilihRestoranState extends State<PilihRestoran> {
                             const SizedBox(height: 14),
                             Text(
                               _completed && query.isEmpty
-                                  ? 'Belum ada percakapan selesai'
+                                  ? 'Belum ada percakapan ditutup'
                                   : 'Restoran belum ditemukan',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -235,7 +235,7 @@ class _PilihRestoranState extends State<PilihRestoran> {
                             const SizedBox(height: 6),
                             Text(
                               _completed && query.isEmpty
-                                  ? 'Percakapan yang kamu tandai selesai akan muncul di sini.'
+                                  ? 'Percakapan yang kamu tutup akan muncul di sini. Ini tidak mengubah status klaim.'
                                   : 'Coba nama restoran atau makanan lainnya.',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -312,7 +312,7 @@ class _PilihRestoranState extends State<PilihRestoran> {
         ? null
         : TimeOfDay.fromDateTime(messages.last.createdAt).format(context);
     final statusLabel = _completed
-        ? 'Selesai'
+        ? 'Ditutup'
         : messages.isNotEmpty
         ? 'Pesan tersimpan'
         : null;

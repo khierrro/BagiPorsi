@@ -198,7 +198,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Percakapan dapat ditandai selesai dan diaktifkan kembali', (
+  testWidgets('Percakapan dapat ditutup dan dibuka kembali', (
     tester,
   ) async {
     final store = ChatStore();
@@ -215,11 +215,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Opsi percakapan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tandai selesai'));
+    await tester.tap(find.text('Tutup percakapan'));
     await tester.pumpAndSettle();
     expect(store.isCompleted('Toko Roti Prima'), isTrue);
-    await tester.ensureVisible(find.text('Selesai'));
-    await tester.tap(find.text('Selesai'));
+    await tester.ensureVisible(find.text('Ditutup'));
+    await tester.tap(find.text('Ditutup'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Toko Roti Prima'));
     await tester.tap(find.text('Toko Roti Prima'));
@@ -227,7 +227,7 @@ void main() {
     expect(find.byType(ChatPenjual), findsOneWidget);
     await tester.tap(find.byTooltip('Opsi percakapan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aktifkan kembali'));
+    await tester.tap(find.text('Buka kembali percakapan'));
     await tester.pumpAndSettle();
     expect(store.isCompleted('Toko Roti Prima'), isFalse);
     expect(tester.takeException(), isNull);

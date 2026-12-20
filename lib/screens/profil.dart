@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/user_profile_store.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../widgets/claim_scope.dart';
+import 'cek_kelayakan.dart';
 import 'klaim_saya.dart';
 import 'lokasi.dart';
 import 'profil_edit.dart';
@@ -77,6 +78,8 @@ class _ProfilState extends State<Profil> {
     final claims = ClaimScope.maybeOf(context)?.store;
     final points = claims?.points ?? 0;
     final rescued = claims?.rescuedPortions ?? 0;
+    final wasteLabel = claims?.wasteSavedLabel ?? '0,0 kg';
+    final level = claims?.levelTitle ?? 'Pemula Pangan';
     return ListenableBuilder(
       listenable: _profile,
       builder: (context, child) => Scaffold(
@@ -102,14 +105,13 @@ class _ProfilState extends State<Profil> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                     child: Column(
                       children: [
-                        _identityCard(points),
+                        _identityCard(points, rescued, wasteLabel, level),
                         const SizedBox(height: 16),
                         _shortcutPair(
                           _ProfileShortcut(
                             icon: Icons.volunteer_activism_outlined,
                             title: 'Dampak baikmu',
                             subtitle: '$rescued porsi diselamatkan',
-                            featured: true,
                             onTap: _showImpact,
                           ),
                           _ProfileShortcut(
@@ -126,14 +128,12 @@ class _ProfilState extends State<Profil> {
                             icon: Icons.favorite_rounded,
                             title: 'Restoran favorit',
                             subtitle: '${_profile.favorites.length} tersimpan',
-                            compact: true,
                             onTap: _showFavorites,
                           ),
                           _ProfileShortcut(
                             icon: Icons.receipt_long_outlined,
                             title: 'Riwayat pengambilan',
                             subtitle: 'Lihat aktivitasmu',
-                            compact: true,
                             onTap: _showHistory,
                           ),
                         ),
@@ -155,6 +155,22 @@ class _ProfilState extends State<Profil> {
                           'Dampak baikmu',
                           detail: '$rescued porsi',
                           onTap: _showImpact,
+                        ),
+                        _menu(
+                          'Panduan cek kelayakan makanan',
+                          onTap: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const PanduanKelayakanPage(),
+                            ),
+                          ),
+                        ),
+                        _menu(
+                          'Scan kelayakan makanan',
+                          onTap: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const ScanKelayakanPage(),
+                            ),
+                          ),
                         ),
                         _groupTitle('Umum'),
                         _menu('Restoran favorit', onTap: _showFavorites),
@@ -191,7 +207,12 @@ class _ProfilState extends State<Profil> {
     );
   }
 
-  Widget _identityCard(int points) => Container(
+  Widget _identityCard(
+    int points,
+    int rescued,
+    String wasteLabel,
+    String level,
+  ) => Container(
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
@@ -209,96 +230,109 @@ class _ProfilState extends State<Profil> {
         Row(
           children: [
             CircleAvatar(
-              radius: 23,
+              radius: 26,
               backgroundColor: BagiPorsiColors.green,
               child: Text(
                 _profile.name.characters.first.toUpperCase(),
                 style: const TextStyle(
-                  fontSize: 23,
+                  fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                _profile.name,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: BagiPorsiColors.ink,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _profile.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: BagiPorsiColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.eco_outlined,
+                        size: 14,
+                        color: BagiPorsiColors.green,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          level,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: BagiPorsiColors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            Tooltip(
-              message: 'Edit profil',
-              child: TextButton(
-                onPressed: _editName,
-                style: TextButton.styleFrom(
-                  backgroundColor: BagiPorsiColors.mint,
-                  foregroundColor: BagiPorsiColors.ink,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                ),
-                child: const Text('Profil', style: TextStyle(fontSize: 12)),
+            IconButton.filledTonal(
+              tooltip: 'Edit profil',
+              onPressed: _editName,
+              style: IconButton.styleFrom(
+                backgroundColor: BagiPorsiColors.mint,
+                foregroundColor: BagiPorsiColors.green,
               ),
+              icon: const Icon(Icons.edit_outlined, size: 20),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _identityBadge(
-                Icons.eco_outlined,
-                'Setiap porsi berarti',
-                _showImpact,
-              ),
-              const SizedBox(width: 8),
-              _identityBadge(
-                Icons.stars_rounded,
-                '$points poin terkumpul',
-                _showPoints,
-              ),
-            ],
-          ),
+        const Divider(height: 1, color: BagiPorsiColors.border),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _stat('$points', 'Poin terkumpul', _showPoints)),
+            Expanded(child: _stat('$rescued', 'Porsi', _showImpact)),
+            Expanded(child: _stat(wasteLabel, 'Food waste', _showImpact)),
+          ],
         ),
       ],
     ),
   );
 
-  Widget _identityBadge(IconData icon, String label, VoidCallback onTap) =>
-      Material(
-        color: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30),
-          side: const BorderSide(color: BagiPorsiColors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 15, color: BagiPorsiColors.green),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: BagiPorsiColors.ink,
-                  ),
-                ),
-              ],
+  Widget _stat(String value, String label, VoidCallback onTap) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(10),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: BagiPorsiColors.green,
             ),
           ),
-        ),
-      );
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: BagiPorsiColors.muted),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _shortcutPair(Widget first, Widget second) => LayoutBuilder(
     builder: (context, constraints) {
@@ -390,96 +424,52 @@ class _ProfileShortcut extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.featured = false,
-    this.compact = false,
   });
   final IconData icon;
   final String title, subtitle;
   final VoidCallback onTap;
-  final bool featured, compact;
 
   @override
-  Widget build(BuildContext context) {
-    final foreground = featured ? Colors.white : BagiPorsiColors.ink;
-    return Material(
-      color: featured ? BagiPorsiColors.green : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-        side: BorderSide(
-          color: featured || compact
-              ? Colors.transparent
-              : BagiPorsiColors.border,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(17),
+      side: const BorderSide(color: BagiPorsiColors.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (featured)
-              Positioned(
-                top: -58,
-                right: -20,
-                child: Container(
-                  width: 190,
-                  height: 110,
-                  decoration: const BoxDecoration(
-                    color: Color(0x22D2EF94),
-                    borderRadius: BorderRadius.all(Radius.elliptical(100, 60)),
-                  ),
-                ),
+            CircleAvatar(
+              radius: 17,
+              backgroundColor: BagiPorsiColors.mint,
+              child: Icon(icon, size: 20, color: BagiPorsiColors.green),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: BagiPorsiColors.ink,
               ),
-            Padding(
-              padding: EdgeInsets.all(compact ? 12 : 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!compact) ...[
-                    CircleAvatar(
-                      radius: 17,
-                      backgroundColor: featured
-                          ? BagiPorsiColors.lime
-                          : BagiPorsiColors.mint,
-                      child: Icon(icon, size: 21, color: BagiPorsiColors.green),
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: compact ? 12 : 14,
-                            fontWeight: FontWeight.w600,
-                            color: foreground,
-                          ),
-                        ),
-                      ),
-                      if (compact) ...[
-                        const SizedBox(width: 6),
-                        Icon(icon, size: 22, color: BagiPorsiColors.green),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: compact ? 11 : 12,
-                      height: 1.4,
-                      color: featured
-                          ? const Color(0xFFD2EAE2)
-                          : BagiPorsiColors.muted,
-                    ),
-                  ),
-                ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: BagiPorsiColors.muted,
               ),
             ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

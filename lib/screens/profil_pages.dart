@@ -414,6 +414,44 @@ class DampakBaikPage extends StatelessWidget {
                     );
                   },
                 ),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final first = _ImpactCard(
+                      value: activeStore?.wasteSavedLabel ?? '0,0 kg',
+                      label: 'Food waste dikurangi',
+                      icon: Icons.recycling_rounded,
+                    );
+                    final second = _ImpactCard(
+                      value: activeStore?.co2SavedLabel ?? '0,0 kg',
+                      label: 'Estimasi emisi CO₂e dihindari',
+                      icon: Icons.cloud_outlined,
+                    );
+                    if (constraints.maxWidth < 340) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [first, const SizedBox(height: 12), second],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: first),
+                        const SizedBox(width: 12),
+                        Expanded(child: second),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Estimasi dihitung dari asumsi 0,4 kg makanan per porsi dan 2,5 kg CO₂e per kg makanan yang tidak terbuang.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.5,
+                    color: BagiPorsiColors.muted,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),

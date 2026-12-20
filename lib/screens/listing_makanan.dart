@@ -10,8 +10,10 @@ import '../design/bagi_porsi_theme.dart';
 import '../widgets/home_quick_actions.dart';
 import '../widgets/app_search_bar.dart';
 import '../widgets/claim_scope.dart';
+import '../widgets/freshness_widgets.dart';
 import 'detail_makanan.dart';
 import 'klaim_saya.dart';
+import 'profil_pages.dart';
 import 'restoran_favorit.dart';
 
 const _green = BagiPorsiColors.green;
@@ -301,20 +303,29 @@ class _ListingMakananState extends State<ListingMakanan>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Selamatkan makanan hari ini',
-                      style: TextStyle(
-                        color: _ink,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final claims = ClaimScope.maybeOf(context)?.store;
+                        return FoodWasteSummary(
+                          kgLabel: claims?.wasteSavedLabel ?? '0,0 kg',
+                          portions: claims?.rescuedPortions ?? 0,
+                          onTap: claims == null
+                              ? null
+                              : () => Navigator.of(context).push<void>(
+                                  MaterialPageRoute(
+                                    builder: (_) => DampakBaikPage(store: claims),
+                                  ),
+                                ),
+                        );
+                      },
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 14),
                     Text(
                       '${foods.length} pilihan makanan tersedia',
                       style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 12,
+                        color: _ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
@@ -1495,6 +1506,8 @@ class FoodCard extends StatelessWidget {
                                   ),
                                 ],
                               ),
+                              const SizedBox(height: 6),
+                              FreshnessLine(foodName: foodName),
                             ],
                           ),
                         ),

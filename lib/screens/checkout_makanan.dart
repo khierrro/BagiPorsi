@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../data/claim_store.dart';
 import '../data/food_catalog.dart';
+import '../data/food_freshness.dart';
 import '../data/user_profile_store.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../widgets/feature_widgets.dart';
@@ -15,12 +16,17 @@ class CheckoutMakanan extends StatefulWidget {
     required this.quantity,
     required this.claims,
     required this.profile,
+    this.pickupAt,
+    this.safeUntil,
   });
 
   final FoodListing food;
   final int quantity;
   final ClaimStore claims;
   final UserProfileStore profile;
+
+  /// Jadwal pengambilan yang dipilih pengguna dan batas aman konsumsi makanan.
+  final DateTime? pickupAt, safeUntil;
 
   @override
   State<CheckoutMakanan> createState() => _CheckoutMakananState();
@@ -46,6 +52,14 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
         : rupiah(price * widget.quantity);
   }
 
+  String _freshnessAtPickup() {
+    final at = widget.pickupAt!;
+    final f = FoodFreshness.of(widget.food.foodName);
+    final cooked = widget.safeUntil?.subtract(Duration(minutes: f.safeMinutes));
+    final level = f.levelAtTime(at, cooked: cooked);
+    return '${f.percentAt(at, cooked: cooked)}% · ${level.label}';
+  }
+
   Future<void> _chooseLocation() async {
     await Navigator.of(context).push<SavedLocation>(
       MaterialPageRoute(
@@ -67,6 +81,8 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
           label: location.label,
           address: location.address,
         ),
+        pickupAt: widget.pickupAt,
+        safeUntil: widget.safeUntil,
       );
       if (!mounted) return;
       Navigator.pop(context, claim);
@@ -256,6 +272,18 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                                   'Jumlah porsi',
                                   '${widget.quantity} porsi',
                                 ),
+                                if (widget.pickupAt != null) ...[
+                                  const SizedBox(height: 12),
+                                  _CheckoutLine(
+                                    'Jadwal pengambilan',
+                                    FoodFreshness.clock(widget.pickupAt!),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _CheckoutLine(
+                                    'Kelayakan saat diambil',
+                                    _freshnessAtPickup(),
+                                  ),
+                                ],
                                 const SizedBox(height: 12),
                                 _CheckoutLine(
                                   'Harga per porsi',
@@ -306,9 +334,11 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Klaim demo disimpan di perangkat ini, belum dikirim ke penjual. Kode berlaku 2 jam untuk simulasi.',
-                          style: TextStyle(
+                        Text(
+                          widget.pickupAt != null
+                              ? 'Kode berlaku hingga 1 jam setelah jadwal pengambilan.'
+                              : 'Kode berlaku 2 jam sejak klaim dibuat.',
+                          style: const TextStyle(
                             fontSize: 12,
                             height: 1.5,
                             color: BagiPorsiColors.muted,

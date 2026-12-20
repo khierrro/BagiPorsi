@@ -6,9 +6,11 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../data/chat_store.dart';
 import '../data/claim_store.dart';
+import '../data/food_freshness.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../widgets/claim_scope.dart';
 import '../widgets/feature_widgets.dart';
+import '../widgets/freshness_widgets.dart';
 import 'chat_penjual.dart';
 
 void openClaims(BuildContext context, {bool history = false}) {
@@ -98,7 +100,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
     if (chat.draftFor(claim.food.merchantName).isEmpty) {
       chat.saveDraft(
         claim.food.merchantName,
-        'Halo, saya ingin memastikan stok dan waktu pengambilan ${claim.quantity} porsi ${claim.food.foodName}. Kode simulasi saya ${claim.code}.',
+        'Halo, saya ingin memastikan stok dan waktu pengambilan ${claim.quantity} porsi ${claim.food.foodName}. Kode klaim saya ${claim.code}.',
       );
     }
     Navigator.of(context).push<void>(
@@ -130,7 +132,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
       builder: (context) => AlertDialog(
         title: const Text('Batalkan klaim?'),
         content: Text(
-          '${claim.quantity} porsi ${claim.food.foodName} akan dilepas kembali ke stok demo. Klaim tetap tersimpan di Riwayat.',
+          '${claim.quantity} porsi ${claim.food.foodName} akan dilepas kembali ke stok. Klaim tetap tersimpan di Riwayat.',
         ),
         actions: [
           TextButton(
@@ -232,13 +234,17 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                     style: const TextStyle(color: BagiPorsiColors.muted),
                   ),
                   const SizedBox(height: 18),
+                  if (active) ...[
+                    _consumeBy(claim),
+                    const SizedBox(height: 16),
+                  ],
                   if (active)
                     Center(
                       child: QrImageView(
-                        data: 'BAGIPORSI-DEMO|${claim.code}',
+                        data: 'BAGIPORSI|${claim.code}',
                         size: 200,
                         backgroundColor: Colors.white,
-                        semanticsLabel: 'QR simulasi untuk ${claim.code}',
+                        semanticsLabel: 'QR untuk ${claim.code}',
                       ),
                     ),
                   SelectableText(
@@ -254,7 +260,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                   const SizedBox(height: 12),
                   Text(
                     active
-                        ? 'QR simulasi, belum terhubung ke sistem penjual. Jangan lakukan pembayaran berdasarkan kode demo ini.'
+                        ? 'Tunjukkan kode ini ke penjual saat pengambilan.'
                         : 'Klaim ini sudah tidak aktif.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
@@ -276,13 +282,15 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                     icon: const Icon(Icons.copy_rounded),
                     label: const Text('Salin kode'),
                   ),
-                  if (active)
+                  if (active) ...[
+                    const SizedBox(height: 12),
                     FilledButton(
                       onPressed: _store!.busy
                           ? null
                           : () => _collect(claim, sheetContext: sheetContext),
-                      child: const Text('Simulasikan pengambilan'),
+                      child: const Text('Konfirmasi pengambilan'),
                     ),
+                  ],
                 ],
               );
             },
@@ -420,19 +428,6 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: Text(
-                    'Mode demo · Klaim disimpan di perangkat ini dan belum dikirim ke penjual. Batas pengambilan simulasi: 2 jam.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      height: 1.5,
-                      color: BagiPorsiColors.muted,
-                    ),
-                  ),
-                ),
-              ),
               if (!_store!.loaded)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -534,6 +529,50 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
   );
 
+  /// Batas aman konsumsi dan perkiraan kelayakan pada jadwal pengambilan.
+  Widget _consumeBy(FoodClaim claim) {
+    final f = FoodFreshness.of(claim.food.foodName);
+    final safeUntil = claim.safeUntil ?? f.safeUntil(claim.createdAt);
+    final cooked = safeUntil.subtract(Duration(minutes: f.safeMinutes));
+    final at = claim.pickupAt ?? claim.createdAt;
+    final level = f.levelAtTime(at, cooked: cooked);
+    final percent = f.percentAt(at, cooked: cooked);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: level.background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.restaurant_outlined, size: 16, color: level.color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Konsumsi sebelum ${FoodFreshness.clock(safeUntil)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: level.color,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Kelayakan saat diambil: $percent%',
+                  style: TextStyle(fontSize: 11, color: level.color),
+                ),
+              ],
+            ),
+          ),
+          FreshnessBadge(level: level, compact: true),
+        ],
+      ),
+    );
+  }
+
   Widget _card(FoodClaim claim) {
     final status = _store!.statusOf(claim);
     final active = status == ClaimStatus.active;
@@ -543,9 +582,9 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
       ClaimStatus.cancelled => 'Dibatalkan',
       ClaimStatus.expired => 'Kedaluwarsa',
     };
-    final date = claim.expiresAt.toLocal();
-    final deadline =
-        '${date.day}/${date.month}/${date.year}, ${date.hour.toString().padLeft(2, '0')}.${date.minute.toString().padLeft(2, '0')}';
+    final schedule = claim.pickupAt != null
+        ? 'Jadwal ambil: ${FoodFreshness.clock(claim.pickupAt!.toLocal())}'
+        : 'Berlaku hingga: ${FoodFreshness.clock(claim.expiresAt.toLocal())}';
     return Card.outlined(
       margin: EdgeInsets.zero,
       color: Colors.white,
@@ -728,7 +767,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          active ? 'Ketuk QR untuk melihat kode demo' : label,
+                          active ? 'Ketuk QR untuk melihat kode' : label,
                           style: const TextStyle(
                             fontSize: 10,
                             color: BagiPorsiColors.muted,
@@ -762,7 +801,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
-                    'Batas demo: $deadline',
+                    schedule,
                     style: const TextStyle(
                       fontSize: 11,
                       height: 1.5,
@@ -772,6 +811,10 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                 ),
               ],
             ),
+            if (active) ...[
+              const SizedBox(height: 8),
+              _consumeBy(claim),
+            ],
             if (active) ...[
               const SizedBox(height: 14),
               FilledButton(

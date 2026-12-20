@@ -95,7 +95,7 @@ void main() {
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
-      expect(find.text('10 poin terkumpul'), findsOneWidget);
+      expect(find.text('Poin terkumpul'), findsOneWidget);
       expect(find.text('1 porsi diselamatkan'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -211,8 +211,8 @@ void main() {
       await tester.ensureVisible(find.byTooltip('Lihat kode ${claim.code}'));
       await tester.tap(find.byTooltip('Lihat kode ${claim.code}'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Simulasikan pengambilan'));
-      await tester.tap(find.text('Simulasikan pengambilan'));
+      await tester.ensureVisible(find.text('Konfirmasi pengambilan'));
+      await tester.tap(find.text('Konfirmasi pengambilan'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ya, sudah diambil'));
       await tester.pumpAndSettle();

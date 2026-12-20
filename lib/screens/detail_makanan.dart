@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../data/claim_store.dart';
 import '../data/food_catalog.dart';
+import '../data/food_freshness.dart';
 import '../data/user_profile_store.dart';
 import '../widgets/claim_scope.dart';
+import '../widgets/freshness_widgets.dart';
 import 'klaim_saya.dart';
 import 'checkout_makanan.dart';
 
@@ -37,6 +39,7 @@ class DetailMakanan extends StatefulWidget {
 
 class _DetailMakananState extends State<DetailMakanan> {
   late int _quantity;
+  late DateTime _pickupAt;
   late bool _isFavorite;
   ClaimStore? _claims;
   bool _ownsClaims = false;
@@ -92,7 +95,38 @@ class _DetailMakananState extends State<DetailMakanan> {
   void initState() {
     super.initState();
     _quantity = widget.portionsLeft > 0 ? 1 : 0;
+    _pickupAt = _defaultPickup();
     _isFavorite = widget.initialIsFavorite;
+  }
+
+  FoodFreshness get _fresh => FoodFreshness.of(widget.foodName);
+
+  /// Jadwal awal: 30 menit dari sekarang, atau sebelum batas aman bila lebih dekat.
+  DateTime _defaultPickup() {
+    final now = DateTime.now();
+    final base = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute,
+    ).add(const Duration(minutes: 30));
+    final limit = _fresh.safeUntil();
+    if (base.isBefore(limit)) return base;
+    final earlier = limit.subtract(const Duration(minutes: 10));
+    return earlier.isAfter(now) ? earlier : now;
+  }
+
+  String? get _pickupError {
+    final now = DateTime.now();
+    if (_pickupAt.isBefore(now.subtract(const Duration(minutes: 1)))) {
+      return 'Jadwal pengambilan tidak boleh sudah lewat.';
+    }
+    final limit = _fresh.safeUntil();
+    if (!_pickupAt.isBefore(limit)) {
+      return 'Pada jadwal ini makanan sudah tidak layak dikonsumsi. Pilih waktu sebelum ${FoodFreshness.clock(limit)}.';
+    }
+    return null;
   }
 
   String get _total {
@@ -116,6 +150,8 @@ class _DetailMakananState extends State<DetailMakanan> {
           quantity: _quantity,
           claims: _claims!,
           profile: _profile!,
+          pickupAt: _pickupAt,
+          safeUntil: _fresh.safeUntil(),
         ),
       ),
     );
@@ -173,6 +209,24 @@ class _DetailMakananState extends State<DetailMakanan> {
                           const SizedBox(height: 12),
                           _buildFeaturedMenuCard(),
                           const SizedBox(height: 22),
+                          const Text('Jadwal pengambilan', style: _sectionTitle),
+                          const SizedBox(height: 10),
+                          PickupScheduleCard(
+                            pickupAt: _pickupAt,
+                            safeUntil: _fresh.safeUntil(),
+                            error: _pickupError,
+                            onChanged: (value) =>
+                                setState(() => _pickupAt = value),
+                          ),
+                          const SizedBox(height: 22),
+                          const Text('Keamanan makanan', style: _sectionTitle),
+                          const SizedBox(height: 10),
+                          FreshnessPanel(
+                            foodName: widget.foodName,
+                            imageUrl: widget.imageUrl,
+                            evaluateAt: _pickupAt,
+                          ),
+                          const SizedBox(height: 22),
                           const Text('Atur jumlah porsi', style: _sectionTitle),
                           const SizedBox(height: 10),
                           _buildQuantity(),
@@ -212,7 +266,10 @@ class _DetailMakananState extends State<DetailMakanan> {
                       ),
                       const SizedBox(height: 12),
                       FilledButton(
-                        onPressed: _quantity > 0 && !(_claims?.busy ?? false)
+                        onPressed:
+                            _quantity > 0 &&
+                                _pickupError == null &&
+                                !(_claims?.busy ?? false)
                             ? _showSummary
                             : null,
                         style: FilledButton.styleFrom(
@@ -602,7 +659,7 @@ class _DetailMakananState extends State<DetailMakanan> {
         Text('$_available porsi tersedia', style: _bodyStyle),
         const SizedBox(height: 12),
         Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton.filledTonal(
               tooltip: 'Kurangi porsi',

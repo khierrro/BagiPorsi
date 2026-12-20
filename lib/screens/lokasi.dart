@@ -87,7 +87,6 @@ class _LokasiPageState extends State<LokasiPage> {
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             scrolledUnderElevation: 0,
-            centerTitle: true,
             leading: widget.selectionMode
                 ? const BackButton()
                 : IconButton(

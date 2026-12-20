@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../data/chat_store.dart';
 import '../data/food_catalog.dart';
 import '../design/bagi_porsi_theme.dart';
+import '../widgets/claim_scope.dart';
 import '../widgets/feature_widgets.dart';
+import '../widgets/freshness_widgets.dart';
+import '../data/claim_store.dart';
 
 class ChatPenjual extends StatefulWidget {
   const ChatPenjual({super.key, required this.restaurant, required this.store});
@@ -108,6 +111,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
         actions: [
           PopupMenuButton<bool>(
             tooltip: 'Opsi percakapan',
+            // Hanya mengatur percakapan; status klaim tidak berubah.
             icon: const Icon(Icons.more_horiz),
             onSelected: (completed) {
               widget.store.setCompleted(
@@ -123,8 +127,8 @@ class _ChatPenjualState extends State<ChatPenjual> {
                 ),
                 child: Text(
                   widget.store.isCompleted(widget.restaurant.merchantName)
-                      ? 'Aktifkan kembali'
-                      : 'Tandai selesai',
+                      ? 'Buka kembali percakapan'
+                      : 'Tutup percakapan',
                 ),
               ),
             ],
@@ -135,6 +139,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
         builder: (context, constraints) => Column(
           children: [
             if (constraints.maxHeight > 380) _buildFoodSummary(),
+            if (constraints.maxHeight > 380) _buildClaimNotice(),
             Expanded(
               child: ListenableBuilder(
                 listenable: widget.store,
@@ -212,6 +217,8 @@ class _ChatPenjualState extends State<ChatPenjual> {
                         color: BagiPorsiColors.green,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    FreshnessLine(foodName: widget.restaurant.foodName),
                   ],
                 ),
               ),
@@ -251,6 +258,57 @@ class _ChatPenjualState extends State<ChatPenjual> {
     ),
   );
 
+  /// Menjelaskan bahwa status pesanan diselesaikan di tab Klaim, bukan di chat.
+  Widget _buildClaimNotice() {
+    final scope = ClaimScope.maybeOf(context);
+    final store = scope?.store;
+    if (store == null) return const SizedBox.shrink();
+    final claims = store.active
+        .where((c) => c.food.merchantName == widget.restaurant.merchantName)
+        .toList();
+    if (claims.isEmpty) return const SizedBox.shrink();
+    final FoodClaim claim = claims.first;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+        decoration: BoxDecoration(
+          color: BagiPorsiColors.mint,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.shopping_bag_outlined,
+              size: 18,
+              color: BagiPorsiColors.green,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Klaim aktif ${claim.code}. Pengambilan diselesaikan di tab Klaim, bukan lewat chat.',
+                style: const TextStyle(
+                  fontSize: 11,
+                  height: 1.4,
+                  color: BagiPorsiColors.ink,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                final open = scope?.onOpenClaims;
+                if (open == null) return;
+                Navigator.of(context).popUntil((route) => route.isFirst);
+                open();
+              },
+              child: const Text('Lihat klaim', style: TextStyle(fontSize: 11)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildQuickReplies() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -258,6 +316,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
       children: [
         for (final text in [
           'Apakah masih tersedia?',
+          'Kapan makanan ini dimasak?',
           'Saya sedang menuju lokasi',
           'Sudah sampai',
         ])
@@ -322,6 +381,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
               for (final text in [
                 'Apakah masih tersedia?',
                 'Bisa diambil jam berapa?',
+                'Kapan makanan ini dimasak?',
               ])
                 ActionChip(
                   label: Text(

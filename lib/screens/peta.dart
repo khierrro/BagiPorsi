@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../data/chat_store.dart';
 import '../data/food_catalog.dart';
+import '../data/food_freshness.dart';
 import '../data/user_profile_store.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../widgets/app_search_bar.dart';
@@ -57,6 +58,7 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
     ('Gratis', Icons.volunteer_activism_outlined),
     ('Di bawah Rp15rb', Icons.local_offer_outlined),
     ('Stok terbatas', Icons.bolt_rounded),
+    ('Paling segar', Icons.eco_rounded),
   ];
 
   @override
@@ -80,7 +82,9 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
           ) &&
           (_filter != 'Gratis' || food.isFree) &&
           (_filter != 'Di bawah Rp15rb' || price < 15000) &&
-          (_filter != 'Stok terbatas' || _available(food) <= 2);
+          (_filter != 'Stok terbatas' || _available(food) <= 2) &&
+          (_filter != 'Paling segar' ||
+              FoodFreshness.of(food.foodName).level == FreshnessLevel.segar);
     }).toList();
     foods.sort(
       (a, b) =>

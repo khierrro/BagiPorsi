@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/user_profile_store.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../widgets/claim_scope.dart';
+import '../widgets/freshness_widgets.dart';
 import 'profil_pages.dart';
 
 class ProfilDetailPage extends StatelessWidget {
@@ -140,28 +141,35 @@ class ProfilDetailPage extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 22),
-                            const Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                Expanded(
-                                  child: _ProfileStatItem(
-                                    value: '0',
-                                    label: 'suka',
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _ProfileStatItem(
-                                    value: '0',
-                                    label: 'pengikut',
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _ProfileStatItem(
-                                    value: '0',
-                                    label: 'mengikuti',
-                                  ),
-                                ),
-                              ],
+                            Builder(
+                              builder: (context) {
+                                final store = ClaimScope.maybeOf(context)?.store;
+                                return Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    Expanded(
+                                      child: _ProfileStatItem(
+                                        value: '${store?.points ?? 0}',
+                                        label: 'poin kebaikan',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _ProfileStatItem(
+                                        value: '${store?.rescuedPortions ?? 0}',
+                                        label: 'porsi diselamatkan',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _ProfileStatItem(
+                                        value:
+                                            store?.wasteSavedLabel ?? '0,0 kg',
+                                        label: 'food waste dikurangi',
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
                             ),
                             const SizedBox(height: 24),
                             SizedBox(
@@ -185,30 +193,15 @@ class ProfilDetailPage extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 40),
-                            const _ProfileInspirationIllustration(),
-                            const SizedBox(height: 24),
-                            const Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Petualangan makananmu bisa menginspirasi orang lain',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w800,
-                                  color: BagiPorsiColors.ink,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Tulis ulasan dan pandu orang lain untuk dapatkan penemuan lezat!',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                height: 1.45,
-                                color: BagiPorsiColors.muted,
-                              ),
+                            const SizedBox(height: 28),
+                            Builder(
+                              builder: (context) {
+                                final store = ClaimScope.maybeOf(context)?.store;
+                                return FoodWasteSummary(
+                                  kgLabel: store?.wasteSavedLabel ?? '0,0 kg',
+                                  portions: store?.rescuedPortions ?? 0,
+                                );
+                              },
                             ),
                             const SizedBox(height: 32),
                           ],
@@ -251,97 +244,6 @@ class _ProfileStatItem extends StatelessWidget {
           style: const TextStyle(fontSize: 12, color: BagiPorsiColors.muted),
         ),
       ],
-    );
-  }
-}
-
-class _ProfileInspirationIllustration extends StatelessWidget {
-  const _ProfileInspirationIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 136,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned(
-            top: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF00B14F),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: 11,
-                    backgroundColor: Color(0xFFB9F0CD),
-                    child: Icon(
-                      Icons.person,
-                      size: 14,
-                      color: BagiPorsiColors.green,
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFD43B)),
-                  Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFD43B)),
-                  Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFD43B)),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 8,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Container(
-                  width: 34,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3A661),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Icon(
-                    Icons.shopping_bag_outlined,
-                    size: 20,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Container(
-                  width: 44,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: BagiPorsiColors.green,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.emoji_emotions_outlined,
-                    size: 26,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            bottom: 4,
-            child: Container(
-              width: 190,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFF7B6053),
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

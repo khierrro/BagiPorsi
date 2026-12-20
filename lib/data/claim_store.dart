@@ -38,9 +38,14 @@ class FoodClaim {
     required this.expiresAt,
     this.status = ClaimStatus.active,
     this.userLocation,
+    this.pickupAt,
+    this.safeUntil,
   });
 
   static const int pointsPerPortion = 10;
+
+  /// Lama klaim berlaku setelah jadwal pengambilan.
+  static const Duration pickupGrace = Duration(hours: 1);
 
   final String code;
   final FoodListing food;
@@ -48,6 +53,9 @@ class FoodClaim {
   final DateTime createdAt, expiresAt;
   final ClaimStatus status;
   final ClaimLocation? userLocation;
+
+  /// Jadwal pengambilan yang dipilih pengguna, dan batas aman konsumsi makanan.
+  final DateTime? pickupAt, safeUntil;
   int get total => unitPrice * quantity;
   String get totalLabel => food.isFree ? 'Gratis' : rupiah(total);
   String get paymentLabel =>
@@ -67,6 +75,8 @@ class FoodClaim {
     expiresAt: expiresAt,
     status: value,
     userLocation: userLocation,
+    pickupAt: pickupAt,
+    safeUntil: safeUntil,
   );
 
   Map<String, dynamic> toJson() => {
@@ -77,6 +87,8 @@ class FoodClaim {
     'expiresAt': expiresAt.toIso8601String(),
     'status': status.name,
     'userLocation': userLocation?.toJson(),
+    'pickupAt': pickupAt?.toIso8601String(),
+    'safeUntil': safeUntil?.toIso8601String(),
     'food': {
       'merchant': food.merchantName,
       'name': food.foodName,
@@ -115,6 +127,12 @@ class FoodClaim {
           : ClaimLocation.fromJson(
               json['userLocation'] as Map<String, dynamic>,
             ),
+      pickupAt: json['pickupAt'] == null
+          ? null
+          : DateTime.parse(json['pickupAt'] as String),
+      safeUntil: json['safeUntil'] == null
+          ? null
+          : DateTime.parse(json['safeUntil'] as String),
     );
     if (claim.quantity < 1 ||
         claim.unitPrice < 0 ||
@@ -167,6 +185,17 @@ class ClaimStore extends ChangeNotifier {
   int get activePortions => active.fold(0, (sum, c) => sum + c.quantity);
   int get rescuedPortions => collected.fold(0, (sum, c) => sum + c.quantity);
   int get points => collected.fold(0, (sum, c) => sum + c.pointsEarned);
+
+  /// Estimasi berat makanan yang tidak jadi terbuang (asumsi 0,4 kg/porsi).
+  static const double kgPerPortion = 0.4;
+
+  /// Estimasi emisi yang dihindari (asumsi 2,5 kg CO2e per kg makanan).
+  static const double co2PerKg = 2.5;
+  double get wasteSavedKg => rescuedPortions * kgPerPortion;
+  double get co2SavedKg => wasteSavedKg * co2PerKg;
+  String get wasteSavedLabel => '${_kg(wasteSavedKg)} kg';
+  String get co2SavedLabel => '${_kg(co2SavedKg)} kg';
+  static String _kg(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
   int get totalSavings => collected.fold(0, (sum, c) => sum + c.savedAmount);
   String get totalSavingsLabel =>
       totalSavings == 0 ? 'Rp0' : rupiah(totalSavings);
@@ -242,8 +271,21 @@ class ClaimStore extends ChangeNotifier {
     FoodListing food,
     int quantity, {
     ClaimLocation? userLocation,
+    DateTime? pickupAt,
+    DateTime? safeUntil,
   }) {
     _checkReady();
+    final now = _now();
+    if (pickupAt != null) {
+      if (pickupAt.isBefore(now.subtract(const Duration(minutes: 1)))) {
+        throw StateError('Jadwal pengambilan tidak boleh sudah lewat.');
+      }
+      if (safeUntil != null && !pickupAt.isBefore(safeUntil)) {
+        throw StateError(
+          'Pada jadwal itu makanan sudah melewati batas aman konsumsi.',
+        );
+      }
+    }
     if (quantity < 1 || quantity > available(food)) {
       throw StateError('Jumlah porsi melebihi stok yang tersedia.');
     }
@@ -264,15 +306,18 @@ class ClaimStore extends ChangeNotifier {
       code =
           'BP-${List.generate(6, (_) => alphabet[_random.nextInt(alphabet.length)]).join()}';
     } while (_claims.any((c) => c.code == code));
-    final now = _now();
     final claim = FoodClaim(
       code: code,
       food: food,
       quantity: quantity,
       unitPrice: price,
       createdAt: now,
-      expiresAt: now.add(const Duration(hours: 2)),
+      expiresAt: pickupAt == null
+          ? now.add(const Duration(hours: 2))
+          : pickupAt.add(FoodClaim.pickupGrace),
       userLocation: userLocation,
+      pickupAt: pickupAt,
+      safeUntil: safeUntil,
     );
     return _save([claim, ..._claims], claim);
   }
