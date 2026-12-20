@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zerohunger/design/bagi_porsi_theme.dart';
 import 'package:zerohunger/main.dart';
+import 'package:zerohunger/screens/chat_penjual.dart';
 import 'package:zerohunger/screens/detail_makanan.dart';
 import 'package:zerohunger/screens/checkout_makanan.dart';
 
@@ -173,6 +174,19 @@ void main() {
           )
           .onPressed,
       isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tanya toko membuka chat dengan draf pesan', (tester) async {
+    await tester.pumpWidget(_detailApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tanya toko'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPenjual), findsOneWidget);
+    expect(
+      find.textContaining('apakah Nasi Uduk Komplit masih tersedia'),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });

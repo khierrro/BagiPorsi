@@ -1477,8 +1477,8 @@ class FoodCard extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  RichText(
-                                    text: TextSpan(
+                                  Text.rich(
+                                    TextSpan(
                                       style: const TextStyle(
                                         fontSize: 11,
                                         color: _green,

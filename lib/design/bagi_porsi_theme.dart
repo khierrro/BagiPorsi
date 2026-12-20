@@ -100,6 +100,34 @@ abstract final class BagiPorsiTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ),
+    cardTheme: CardThemeData(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: BagiPorsiColors.border),
+      ),
+    ),
+    chipTheme: const ChipThemeData(
+      backgroundColor: Colors.white,
+      selectedColor: BagiPorsiColors.mint,
+      checkmarkColor: BagiPorsiColors.green,
+      side: BorderSide(color: BagiPorsiColors.border),
+      shape: StadiumBorder(),
+      labelStyle: TextStyle(
+        color: BagiPorsiColors.ink,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: BagiPorsiColors.ink,
+      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: BagiPorsiColors.green,
       foregroundColor: Colors.white,

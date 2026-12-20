@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../design/bagi_porsi_theme.dart';
+import '../data/chat_store.dart';
 import '../data/claim_store.dart';
 import '../data/food_catalog.dart';
 import '../data/food_freshness.dart';
 import '../data/user_profile_store.dart';
 import '../widgets/claim_scope.dart';
 import '../widgets/freshness_widgets.dart';
-import 'klaim_saya.dart';
+import 'chat_penjual.dart';
 import 'checkout_makanan.dart';
+import 'klaim_saya.dart';
 
 class DetailMakanan extends StatefulWidget {
   const DetailMakanan({
@@ -45,6 +47,7 @@ class _DetailMakananState extends State<DetailMakanan> {
   bool _ownsClaims = false;
   UserProfileStore? _profile;
   bool _ownsProfile = false;
+  ChatStore? _fallbackChat;
   FoodListing get _food => FoodListing(
     widget.merchantName,
     widget.foodName,
@@ -75,6 +78,23 @@ class _DetailMakananState extends State<DetailMakanan> {
     if (_quantity > _available) _quantity = _available;
   }
 
+  void _askStore() {
+    final chat =
+        ClaimScope.maybeOf(context)?.chatStore ??
+        (_fallbackChat ??= ChatStore());
+    if (chat.draftFor(widget.merchantName).isEmpty) {
+      chat.saveDraft(
+        widget.merchantName,
+        'Halo, apakah ${widget.foodName} masih tersedia untuk diambil hari ini?',
+      );
+    }
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ChatPenjual(restaurant: _food, store: chat),
+      ),
+    );
+  }
+
   void _claimsChanged() {
     if (!mounted) return;
     setState(() {
@@ -88,6 +108,7 @@ class _DetailMakananState extends State<DetailMakanan> {
     _claims?.removeListener(_claimsChanged);
     if (_ownsClaims) _claims?.dispose();
     if (_ownsProfile) _profile?.dispose();
+    _fallbackChat?.dispose();
     super.dispose();
   }
 
@@ -209,7 +230,10 @@ class _DetailMakananState extends State<DetailMakanan> {
                           const SizedBox(height: 12),
                           _buildFeaturedMenuCard(),
                           const SizedBox(height: 22),
-                          const Text('Jadwal pengambilan', style: _sectionTitle),
+                          const Text(
+                            'Jadwal pengambilan',
+                            style: _sectionTitle,
+                          ),
                           const SizedBox(height: 10),
                           PickupScheduleCard(
                             pickupAt: _pickupAt,
@@ -265,26 +289,59 @@ class _DetailMakananState extends State<DetailMakanan> {
                         emphasis: true,
                       ),
                       const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed:
-                            _quantity > 0 &&
-                                _pickupError == null &&
-                                !(_claims?.busy ?? false)
-                            ? _showSummary
-                            : null,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: BagiPorsiColors.green,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.fromHeight(52),
-                          padding: const EdgeInsets.all(14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: Text(
-                          _quantity > 0 ? 'Lanjut ambil' : 'Porsi habis',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final scale = MediaQuery.textScalerOf(context)
+                              .scale(1);
+                          final ask = OutlinedButton.icon(
+                            onPressed: _askStore,
+                            icon: const Icon(Icons.chat_bubble_outline_rounded),
+                            label: const Text('Tanya toko'),
+                            // Warna, garis, dan sudut mengikuti outlinedButtonTheme.
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                          );
+                          final claim = FilledButton(
+                            onPressed:
+                                _quantity > 0 &&
+                                    _pickupError == null &&
+                                    !(_claims?.busy ?? false)
+                                ? _showSummary
+                                : null,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: BagiPorsiColors.green,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size.fromHeight(52),
+                              padding: const EdgeInsets.all(14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: Text(
+                              _quantity > 0 ? 'Lanjut ambil' : 'Porsi habis',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          );
+                          if (constraints.maxWidth / scale < 340) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [claim, const SizedBox(height: 8), ask],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(flex: 2, child: ask),
+                              const SizedBox(width: 10),
+                              Expanded(flex: 3, child: claim),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
