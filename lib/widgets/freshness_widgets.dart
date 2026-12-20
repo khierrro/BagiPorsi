@@ -237,6 +237,182 @@ class FreshnessPanel extends StatelessWidget {
   );
 }
 
+/// Pemilih jadwal pengambilan di Checkout: tanggal (DatePicker) dan jam
+/// (TimePicker) dipilih sendiri oleh pengguna, dibatasi sampai batas aman.
+class PickupScheduleCard extends StatelessWidget {
+  const PickupScheduleCard({
+    super.key,
+    required this.pickupAt,
+    required this.safeUntil,
+    required this.onChanged,
+    this.error,
+  });
+
+  final DateTime pickupAt, safeUntil;
+  final ValueChanged<DateTime> onChanged;
+  final String? error;
+
+  static DateTime _dateOnly(DateTime t) => DateTime(t.year, t.month, t.day);
+
+  Future<void> _pickDate(BuildContext context) async {
+    final today = _dateOnly(DateTime.now());
+    final last = _dateOnly(safeUntil).isBefore(today)
+        ? today
+        : _dateOnly(safeUntil);
+    var initial = _dateOnly(pickupAt);
+    if (initial.isBefore(today)) initial = today;
+    if (initial.isAfter(last)) initial = last;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: today,
+      lastDate: last,
+      helpText: 'Pilih tanggal pengambilan',
+    );
+    if (date == null) return;
+    onChanged(
+      DateTime(date.year, date.month, date.day, pickupAt.hour, pickupAt.minute),
+    );
+  }
+
+  Future<void> _pickTime(BuildContext context) async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(pickupAt),
+      helpText: 'Pilih jam pengambilan',
+      // Format 24 jam (14.30) agar sama dengan jam di seluruh aplikasi.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (time == null) return;
+    onChanged(
+      DateTime(
+        pickupAt.year,
+        pickupAt.month,
+        pickupAt.day,
+        time.hour,
+        time.minute,
+      ),
+    );
+  }
+
+  String _date(DateTime t) =>
+      '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}/${t.year}';
+  String _time(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}.${t.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(
+        color: error == null ? BagiPorsiColors.border : const Color(0xFFB3261E),
+      ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            // Tanggal lebih panjang dari jam: diberi ruang lebih agar tidak
+            // terpotong ke baris kedua di layar sempit.
+            Expanded(
+              flex: 3,
+              child: _field(
+                context,
+                label: 'Tanggal',
+                value: _date(pickupAt),
+                icon: Icons.calendar_today_outlined,
+                onTap: () => _pickDate(context),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: _field(
+                context,
+                label: 'Jam',
+                value: _time(pickupAt),
+                icon: Icons.schedule_rounded,
+                onTap: () => _pickTime(context),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          error ??
+              'Makanan ini layak dikonsumsi hingga ${FoodFreshness.clock(safeUntil)}.',
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: error == null
+                ? BagiPorsiColors.muted
+                : const Color(0xFFB3261E),
+            fontWeight: error == null ? FontWeight.w400 : FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _field(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) => Material(
+    color: BagiPorsiColors.canvas,
+    borderRadius: BorderRadius.circular(14),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: BagiPorsiColors.green),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: BagiPorsiColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: BagiPorsiColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// Waktu produksi makanan dari toko (hanya informasi, tidak bisa diubah).
 class ProductionTimeCard extends StatelessWidget {
   const ProductionTimeCard({

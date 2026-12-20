@@ -13,6 +13,8 @@ Widget checkoutApp(
   double scale = 1,
   ValueChanged<FoodClaim?>? onResult,
   FoodListing? food,
+  DateTime? pickupAt,
+  DateTime? safeUntil,
 }) => MaterialApp(
   theme: BagiPorsiTheme.data,
   builder: (context, child) => MediaQuery(
@@ -33,6 +35,8 @@ Widget checkoutApp(
                   quantity: 1,
                   claims: store,
                   profile: profile,
+                  pickupAt: pickupAt,
+                  safeUntil: safeUntil,
                 ),
               ),
             );
@@ -46,6 +50,95 @@ Widget checkoutApp(
 );
 
 void main() {
+  UserProfileStore profileWithHome() {
+    final profile = UserProfileStore();
+    final home = profile.savePlace(
+      label: 'Rumah',
+      address: 'Jalan Rumah 1',
+      kind: SavedPlaceKind.home,
+    );
+    profile.selectLocation(home.id);
+    return profile;
+  }
+
+  testWidgets('Checkout memilih tanggal dan jam pengambilan', (tester) async {
+    final store = ClaimStore();
+    final profile = profileWithHome();
+    addTearDown(store.dispose);
+    addTearDown(profile.dispose);
+    final now = DateTime.now();
+    final pickup = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute,
+    ).add(const Duration(minutes: 30));
+    await tester.pumpWidget(
+      checkoutApp(
+        store,
+        profile,
+        pickupAt: pickup,
+        safeUntil: pickup.add(const Duration(hours: 6)),
+      ),
+    );
+    await tester.tap(find.text('Mulai checkout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jadwal pengambilan'), findsNWidgets(2));
+
+    // Tanggal memakai DatePicker.
+    await tester.tap(find.text('Tanggal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Jam memakai TimePicker dengan format 24 jam (tanpa AM/PM).
+    await tester.tap(find.text('Jam'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    expect(find.text('AM'), findsNothing);
+    expect(find.text('PM'), findsNothing);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Konfirmasi klaim'));
+    await tester.pumpAndSettle();
+    expect(store.active.single.pickupAt, pickup);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Jadwal lewat batas aman tidak bisa dikonfirmasi', (
+    tester,
+  ) async {
+    final store = ClaimStore();
+    final profile = profileWithHome();
+    addTearDown(store.dispose);
+    addTearDown(profile.dispose);
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      checkoutApp(
+        store,
+        profile,
+        pickupAt: now.add(const Duration(hours: 3)),
+        safeUntil: now.add(const Duration(hours: 1)),
+      ),
+    );
+    await tester.tap(find.text('Mulai checkout'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('makanan sudah tidak layak dikonsumsi'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Ubah jadwal pengambilan untuk melanjutkan.'),
+      findsOneWidget,
+    );
+    final confirm = find.widgetWithText(FilledButton, 'Konfirmasi klaim');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Checkout memilih alamat tersimpan dan mencatat alamat yang dipilih',
     (tester) async {

@@ -7,6 +7,7 @@ import '../data/food_freshness.dart';
 import '../data/user_profile_store.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../widgets/feature_widgets.dart';
+import '../widgets/freshness_widgets.dart';
 import 'lokasi.dart';
 
 class CheckoutMakanan extends StatefulWidget {
@@ -25,7 +26,8 @@ class CheckoutMakanan extends StatefulWidget {
   final ClaimStore claims;
   final UserProfileStore profile;
 
-  /// Jadwal pengambilan yang dipilih pengguna dan batas aman konsumsi makanan.
+  /// Jadwal awal pengambilan (bisa diubah di Checkout) dan batas aman
+  /// konsumsi makanan.
   final DateTime? pickupAt, safeUntil;
 
   @override
@@ -34,6 +36,20 @@ class CheckoutMakanan extends StatefulWidget {
 
 class _CheckoutMakananState extends State<CheckoutMakanan> {
   bool _submitting = false;
+  late DateTime? _pickupAt = widget.pickupAt;
+
+  String? get _pickupError {
+    final at = _pickupAt;
+    if (at == null) return null;
+    if (at.isBefore(DateTime.now().subtract(const Duration(minutes: 1)))) {
+      return 'Jadwal pengambilan tidak boleh sudah lewat.';
+    }
+    final limit = widget.safeUntil;
+    if (limit != null && !at.isBefore(limit)) {
+      return 'Pada jadwal ini makanan sudah tidak layak dikonsumsi. Pilih waktu sebelum ${FoodFreshness.clock(limit)}.';
+    }
+    return null;
+  }
 
   SavedLocation? get _location {
     for (final place in widget.profile.savedLocations) {
@@ -53,7 +69,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
   }
 
   String _freshnessAtPickup() {
-    final at = widget.pickupAt!;
+    final at = _pickupAt!;
     final f = FoodFreshness.of(widget.food.foodName);
     final cooked = widget.safeUntil?.subtract(Duration(minutes: f.safeMinutes));
     final level = f.levelAtTime(at, cooked: cooked);
@@ -81,7 +97,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
           label: location.label,
           address: location.address,
         ),
-        pickupAt: widget.pickupAt,
+        pickupAt: _pickupAt,
         safeUntil: widget.safeUntil,
       );
       if (!mounted) return;
@@ -112,7 +128,11 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
           widget.quantity <= widget.claims.available(widget.food);
       final busy = _submitting || widget.claims.busy;
       final canConfirm =
-          widget.claims.loaded && !busy && inStock && location != null;
+          widget.claims.loaded &&
+          !busy &&
+          inStock &&
+          location != null &&
+          _pickupError == null;
       return PopScope(
         canPop: !_submitting,
         child: Scaffold(
@@ -217,6 +237,18 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                             ),
                           ),
                         ),
+                        if (_pickupAt != null && widget.safeUntil != null) ...[
+                          const SizedBox(height: 20),
+                          const Text('Jadwal pengambilan', style: _heading),
+                          const SizedBox(height: 12),
+                          PickupScheduleCard(
+                            pickupAt: _pickupAt!,
+                            safeUntil: widget.safeUntil!,
+                            error: _pickupError,
+                            onChanged: (value) =>
+                                setState(() => _pickupAt = value),
+                          ),
+                        ],
                         const SizedBox(height: 20),
                         const Text('Ringkasan pengambilan', style: _heading),
                         const SizedBox(height: 12),
@@ -272,11 +304,11 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                                   'Jumlah porsi',
                                   '${widget.quantity} porsi',
                                 ),
-                                if (widget.pickupAt != null) ...[
+                                if (_pickupAt != null) ...[
                                   const SizedBox(height: 12),
                                   _CheckoutLine(
                                     'Jadwal pengambilan',
-                                    FoodFreshness.clock(widget.pickupAt!),
+                                    FoodFreshness.clock(_pickupAt!),
                                   ),
                                   const SizedBox(height: 12),
                                   _CheckoutLine(
@@ -335,7 +367,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          widget.pickupAt != null
+                          _pickupAt != null
                               ? 'Kode berlaku hingga 1 jam setelah jadwal pengambilan.'
                               : 'Kode berlaku 2 jam sejak klaim dibuat.',
                           style: const TextStyle(
@@ -396,7 +428,16 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                           _total,
                           emphasis: true,
                         ),
-                        if (location == null) ...[
+                        if (_pickupError != null) ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Ubah jadwal pengambilan untuk melanjutkan.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFFB3261E),
+                            ),
+                          ),
+                        ] else if (location == null) ...[
                           const SizedBox(height: 8),
                           const Text(
                             'Pilih lokasi pengguna untuk melanjutkan.',
