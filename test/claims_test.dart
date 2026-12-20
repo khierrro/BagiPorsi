@@ -163,6 +163,38 @@ void main() {
     );
   }
 
+  test('Kode klaim tidak berlaku melewati batas aman konsumsi', () async {
+    final now = DateTime(2026, 12, 20, 17, 0);
+    final store = ClaimStore(now: () => now);
+    addTearDown(store.dispose);
+    // Jadwal 17.50 + 1 jam = 18.50, tetapi batas aman 18.00.
+    final capped = await store.create(
+      foodCatalog.first,
+      1,
+      pickupAt: DateTime(2026, 12, 20, 17, 50),
+      safeUntil: DateTime(2026, 12, 20, 18, 0),
+    );
+    expect(capped.expiresAt, DateTime(2026, 12, 20, 18, 0));
+    // Bila batas aman masih jauh, tetap jadwal + 1 jam.
+    final normal = await store.create(
+      foodCatalog.first,
+      1,
+      pickupAt: DateTime(2026, 12, 20, 17, 30),
+      safeUntil: DateTime(2026, 12, 20, 23, 0),
+    );
+    expect(normal.expiresAt, DateTime(2026, 12, 20, 18, 30));
+    // Batas aman sudah lewat: klaim ditolak.
+    expect(
+      () => store.create(
+        foodCatalog.first,
+        1,
+        pickupAt: DateTime(2026, 12, 20, 17, 10),
+        safeUntil: DateTime(2026, 12, 20, 16, 0),
+      ),
+      throwsStateError,
+    );
+  });
+
   testWidgets('Hubungi penjual membuka draf untuk toko yang sesuai', (
     tester,
   ) async {

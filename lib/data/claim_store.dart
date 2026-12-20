@@ -306,15 +306,23 @@ class ClaimStore extends ChangeNotifier {
       code =
           'BP-${List.generate(6, (_) => alphabet[_random.nextInt(alphabet.length)]).join()}';
     } while (_claims.any((c) => c.code == code));
+    // Kode tidak boleh berlaku melewati batas aman konsumsi makanan.
+    var expiresAt = pickupAt == null
+        ? now.add(const Duration(hours: 2))
+        : pickupAt.add(FoodClaim.pickupGrace);
+    if (safeUntil != null && safeUntil.isBefore(expiresAt)) {
+      expiresAt = safeUntil;
+    }
+    if (!expiresAt.isAfter(now)) {
+      throw StateError('Makanan ini sudah melewati batas aman konsumsi.');
+    }
     final claim = FoodClaim(
       code: code,
       food: food,
       quantity: quantity,
       unitPrice: price,
       createdAt: now,
-      expiresAt: pickupAt == null
-          ? now.add(const Duration(hours: 2))
-          : pickupAt.add(FoodClaim.pickupGrace),
+      expiresAt: expiresAt,
       userLocation: userLocation,
       pickupAt: pickupAt,
       safeUntil: safeUntil,

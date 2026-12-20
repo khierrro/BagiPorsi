@@ -87,16 +87,16 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
 
   Future<void> _confirm() async {
     final location = _location;
-    if (_submitting || widget.claims.busy || location == null) return;
+    if (_submitting || widget.claims.busy) return;
     setState(() => _submitting = true);
     try {
       final claim = await widget.claims.create(
         widget.food,
         widget.quantity,
-        userLocation: ClaimLocation(
-          label: location.label,
-          address: location.address,
-        ),
+        // Alamat opsional: makanan selalu diambil langsung di toko.
+        userLocation: location == null
+            ? null
+            : ClaimLocation(label: location.label, address: location.address),
         pickupAt: _pickupAt,
         safeUntil: widget.safeUntil,
       );
@@ -128,11 +128,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
           widget.quantity <= widget.claims.available(widget.food);
       final busy = _submitting || widget.claims.busy;
       final canConfirm =
-          widget.claims.loaded &&
-          !busy &&
-          inStock &&
-          location != null &&
-          _pickupError == null;
+          widget.claims.loaded && !busy && inStock && _pickupError == null;
       return PopScope(
         canPop: !_submitting,
         child: Scaffold(
@@ -181,7 +177,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                                   spacing: 8,
                                   children: [
                                     const Text(
-                                      'Lokasi pengguna',
+                                      'Lokasi pengguna (opsional)',
                                       style: _heading,
                                     ),
                                     TextButton.icon(
@@ -202,7 +198,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                                 ),
                                 if (location == null)
                                   const Text(
-                                    'Pilih alamat dari tempat tersimpan atau tambahkan alamat baru.',
+                                    'Tidak wajib diisi. Tambahkan alamat bila ingin dicatat sebagai lokasi asal pengambilan.',
                                     style: _muted,
                                   )
                                 else ...[
@@ -226,7 +222,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                                 ],
                                 const SizedBox(height: 12),
                                 const Text(
-                                  'Alamat ini menjadi acuan lokasi pengguna. Makanan tetap diambil langsung di toko.',
+                                  'Makanan tetap diambil langsung di toko, jadi alamat hanya dicatat sebagai informasi.',
                                   style: TextStyle(
                                     fontSize: 12,
                                     height: 1.5,
@@ -442,18 +438,6 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Color(0xFFB3261E),
-                              ),
-                            ),
-                          ),
-                        ] else if (location == null) ...[
-                          const SizedBox(height: 8),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              'Pilih lokasi pengguna untuk melanjutkan.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: BagiPorsiColors.muted,
                               ),
                             ),
                           ),

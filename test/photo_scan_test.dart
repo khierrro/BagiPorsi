@@ -83,6 +83,9 @@ void main() {
       ),
     );
 
+    // Label simulasi langsung terlihat sejak halaman dibuka.
+    expect(find.text('Simulasi pemeriksaan visual'), findsOneWidget);
+
     // Dari Profil (tanpa nama makanan) pindai menunggu foto diunggah.
     final scan = find.widgetWithText(FilledButton, 'Mulai pindai');
     expect(tester.widget<FilledButton>(scan).onPressed, isNull);

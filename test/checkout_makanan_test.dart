@@ -199,59 +199,59 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Alamat wajib dipilih dan alamat baru langsung kembali ke checkout',
-    (tester) async {
-      final store = ClaimStore();
-      final profile = UserProfileStore();
-      addTearDown(store.dispose);
-      addTearDown(profile.dispose);
-      await tester.pumpWidget(
-        checkoutApp(store, profile, food: foodCatalog.first),
-      );
-      await tester.tap(find.text('Mulai checkout'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Konfirmasi klaim'),
-            )
-            .onPressed,
-        isNull,
-      );
-      await tester.tap(find.text('Pilih lokasi'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tambah baru'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('place-label-field')),
-        'Kos',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('place-address-field')),
-        'Jalan Kos 5',
-      );
-      await tester.ensureVisible(find.text('Simpan lokasi'));
-      await tester.tap(find.text('Simpan lokasi'));
-      await tester.pumpAndSettle();
-      expect(find.byType(CheckoutMakanan), findsOneWidget);
-      expect(find.byType(LokasiPage), findsNothing);
-      expect(find.text('Jalan Kos 5'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Konfirmasi klaim'),
-            )
-            .onPressed,
-        isNotNull,
-      );
-      await tester.tap(find.text('Konfirmasi klaim'));
-      await tester.pumpAndSettle();
-      expect(store.active.single.totalLabel, 'Gratis');
-      expect(store.active.single.userLocation!.label, 'Kos');
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('Alamat opsional dan alamat baru langsung kembali ke checkout', (
+    tester,
+  ) async {
+    final store = ClaimStore();
+    final profile = UserProfileStore();
+    addTearDown(store.dispose);
+    addTearDown(profile.dispose);
+    await tester.pumpWidget(
+      checkoutApp(store, profile, food: foodCatalog.first),
+    );
+    await tester.tap(find.text('Mulai checkout'));
+    await tester.pumpAndSettle();
+    // Tanpa alamat pun klaim tetap bisa dikonfirmasi.
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Konfirmasi klaim'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.text('Pilih lokasi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah baru'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('place-label-field')),
+      'Kos',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('place-address-field')),
+      'Jalan Kos 5',
+    );
+    await tester.ensureVisible(find.text('Simpan lokasi'));
+    await tester.tap(find.text('Simpan lokasi'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckoutMakanan), findsOneWidget);
+    expect(find.byType(LokasiPage), findsNothing);
+    expect(find.text('Jalan Kos 5'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Konfirmasi klaim'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.text('Konfirmasi klaim'));
+    await tester.pumpAndSettle();
+    expect(store.active.single.totalLabel, 'Gratis');
+    expect(store.active.single.userLocation!.label, 'Kos');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Kembali dari pemilih lokasi tidak membuat klaim', (
     tester,
