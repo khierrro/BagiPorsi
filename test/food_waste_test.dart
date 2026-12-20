@@ -11,7 +11,10 @@ void main() {
 
   test('Format tanggal dan jam dinamis', () {
     expect(FoodFreshness.clock(ref), '28/01/2027, 11.17');
-    expect(FoodFreshness.clock(DateTime(2026, 12, 4, 9, 5)), '04/12/2026, 09.05');
+    expect(
+      FoodFreshness.clock(DateTime(2026, 12, 4, 9, 5)),
+      '04/12/2026, 09.05',
+    );
   });
 
   test('Batas konsumsi mengikuti tanggal akses', () {
@@ -50,39 +53,42 @@ void main() {
     expect(nasi.leftLabelAt(late, cooked: cooked), 'Lewat 1 jam');
   });
 
-  test('Klaim menyimpan jadwal pengambilan dan menolak jadwal tidak valid', () async {
-    final store = ClaimStore();
-    addTearDown(store.dispose);
-    final now = DateTime.now();
-    final safeUntil = now.add(const Duration(hours: 3));
-    final pickup = now.add(const Duration(hours: 1));
-    final claim = await store.create(
-      foodCatalog.first,
-      1,
-      pickupAt: pickup,
-      safeUntil: safeUntil,
-    );
-    expect(claim.pickupAt, pickup);
-    expect(claim.safeUntil, safeUntil);
-    expect(claim.expiresAt, pickup.add(FoodClaim.pickupGrace));
-    expect(
-      () => store.create(
+  test(
+    'Klaim menyimpan jadwal pengambilan dan menolak jadwal tidak valid',
+    () async {
+      final store = ClaimStore();
+      addTearDown(store.dispose);
+      final now = DateTime.now();
+      final safeUntil = now.add(const Duration(hours: 3));
+      final pickup = now.add(const Duration(hours: 1));
+      final claim = await store.create(
         foodCatalog.first,
         1,
-        pickupAt: safeUntil.add(const Duration(minutes: 5)),
+        pickupAt: pickup,
         safeUntil: safeUntil,
-      ),
-      throwsStateError,
-    );
-    expect(
-      () => store.create(
-        foodCatalog.first,
-        1,
-        pickupAt: now.subtract(const Duration(hours: 1)),
-      ),
-      throwsStateError,
-    );
-  });
+      );
+      expect(claim.pickupAt, pickup);
+      expect(claim.safeUntil, safeUntil);
+      expect(claim.expiresAt, pickup.add(FoodClaim.pickupGrace));
+      expect(
+        () => store.create(
+          foodCatalog.first,
+          1,
+          pickupAt: safeUntil.add(const Duration(minutes: 5)),
+          safeUntil: safeUntil,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => store.create(
+          foodCatalog.first,
+          1,
+          pickupAt: now.subtract(const Duration(hours: 1)),
+        ),
+        throwsStateError,
+      );
+    },
+  );
 
   test('Food waste dikurangi dihitung dari porsi yang sudah diambil', () async {
     final store = ClaimStore();
@@ -112,20 +118,24 @@ void main() {
     );
     await tester.pumpWidget(panel(DateTime.now()));
     expect(find.text('Level keamanan: Cukup'), findsOneWidget);
-    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    // Hanya penunjuk: bar statis, tanpa slider yang bisa digeser.
+    expect(find.byType(Slider), findsNothing);
+    expect(find.byKey(const ValueKey('freshness-bar')), findsOneWidget);
 
-    await tester.pumpWidget(panel(DateTime.now().add(const Duration(hours: 6))));
+    await tester.pumpWidget(
+      panel(DateTime.now().add(const Duration(hours: 6))),
+    );
     expect(find.text('Level keamanan: Tidak layak'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
   });
 
   testWidgets('Scan menilai makanan pada jadwal pengambilan', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: ScanKelayakanPage(foodName: 'Nasi Uduk Komplit'),
-      ),
+      const MaterialApp(home: ScanKelayakanPage(foodName: 'Nasi Uduk Komplit')),
     );
     await tester.tap(find.text('Mulai pindai'));
+    // Frame pertama memulai animasi pindai; baru kemudian waktu dimajukan.
+    await tester.pump();
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('Layak dikonsumsi'), findsOneWidget);
 
@@ -139,6 +149,8 @@ void main() {
       ),
     );
     await tester.tap(find.text('Mulai pindai'));
+    // Frame pertama memulai animasi pindai; baru kemudian waktu dimajukan.
+    await tester.pump();
     await tester.pump(const Duration(seconds: 4));
     // Layak sekarang, tetapi jadwal melewati batas aman: hasil mengikuti 0%.
     expect(find.text('Tidak layak pada jadwal ini'), findsOneWidget);

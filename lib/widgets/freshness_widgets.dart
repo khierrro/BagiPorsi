@@ -23,12 +23,16 @@ class FreshnessBadge extends StatelessWidget {
       children: [
         Icon(level.icon, size: compact ? 11 : 13, color: level.color),
         const SizedBox(width: 3),
-        Text(
-          level.label,
-          style: TextStyle(
-            fontSize: compact ? 10 : 11,
-            fontWeight: FontWeight.w800,
-            color: level.color,
+        Flexible(
+          child: Text(
+            level.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: compact ? 10 : 11,
+              fontWeight: FontWeight.w800,
+              color: level.color,
+            ),
           ),
         ),
       ],
@@ -142,36 +146,44 @@ class FreshnessPanel extends StatelessWidget {
               color: BagiPorsiColors.ink,
             ),
           ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 8,
-              disabledActiveTrackColor: level.color,
-              disabledInactiveTrackColor: BagiPorsiColors.border,
-              disabledThumbColor: level.color,
-              overlayShape: SliderComponentShape.noOverlay,
-            ),
-            // Hanya penunjuk (tidak dapat digeser).
-            child: Slider(
-              value: percent.toDouble(),
-              min: 0,
-              max: 100,
-              onChanged: null,
-              semanticFormatterCallback: (v) => '${v.round()} persen layak',
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  FoodFreshness.clock(evaluateAt),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: BagiPorsiColors.muted,
+          // Bar statis tanpa pegangan bulat, supaya tidak terkesan bisa digeser.
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Semantics(
+              label: 'Tingkat kelayakan',
+              value: '$percent persen layak',
+              child: ExcludeSemantics(
+                child: ClipRRect(
+                  key: const ValueKey('freshness-bar'),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    height: 8,
+                    color: BagiPorsiColors.border,
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: percent / 100,
+                      heightFactor: 1,
+                      child: ColoredBox(color: level.color),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+            ),
+          ),
+          // Wrap: label sisa waktu turun ke baris baru bila layar sempit atau
+          // teks diperbesar, sehingga tanggal tidak terpotong.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 2,
+            children: [
+              Text(
+                FoodFreshness.clock(evaluateAt),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: BagiPorsiColors.muted,
+                ),
+              ),
               Text(
                 level == FreshnessLevel.tidakLayak
                     ? f.leftLabelAt(evaluateAt)
@@ -197,40 +209,51 @@ class FreshnessPanel extends StatelessWidget {
           ),
           _row(Icons.kitchen_outlined, 'Penyimpanan', f.storage),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => PanduanKelayakanPage(
-                        foodName: foodName,
-                        imageUrl: imageUrl,
-                        evaluateAt: evaluateAt,
-                      ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final guide = OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => PanduanKelayakanPage(
+                      foodName: foodName,
+                      imageUrl: imageUrl,
+                      evaluateAt: evaluateAt,
                     ),
                   ),
-                  icon: const Icon(Icons.fact_check_outlined, size: 18),
-                  label: const Text('Panduan cek'),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => ScanKelayakanPage(
-                        foodName: foodName,
-                        imageUrl: imageUrl,
-                        evaluateAt: evaluateAt,
-                      ),
+                icon: const Icon(Icons.fact_check_outlined, size: 18),
+                label: const Text('Panduan cek'),
+              );
+              final scan = OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ScanKelayakanPage(
+                      foodName: foodName,
+                      imageUrl: imageUrl,
+                      evaluateAt: evaluateAt,
                     ),
                   ),
-                  icon: const Icon(Icons.document_scanner_outlined, size: 18),
-                  label: const Text('Scan foto'),
                 ),
-              ),
-            ],
+                icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                label: const Text('Scan foto'),
+              );
+              // Layar sempit atau teks besar: tombol ditumpuk agar label
+              // tidak terpotong di tengah kata.
+              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              if (constraints.maxWidth / scale < 300) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [guide, const SizedBox(height: 8), scan],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: guide),
+                  const SizedBox(width: 12),
+                  Expanded(child: scan),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -343,7 +366,10 @@ class PickupScheduleCard extends StatelessWidget {
       children: [
         Row(
           children: [
+            // Tanggal lebih panjang dari jam: diberi ruang lebih agar tidak
+            // terpotong ke baris kedua di layar sempit.
             Expanded(
+              flex: 3,
               child: _field(
                 context,
                 label: 'Tanggal',
@@ -354,6 +380,7 @@ class PickupScheduleCard extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
+              flex: 2,
               child: _field(
                 context,
                 label: 'Jam',
@@ -411,12 +438,17 @@ class PickupScheduleCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: BagiPorsiColors.ink,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: BagiPorsiColors.ink,
+                      ),
                     ),
                   ),
                 ],
@@ -456,7 +488,10 @@ class FoodWasteSummary extends StatelessWidget {
             const CircleAvatar(
               radius: 20,
               backgroundColor: Colors.white,
-              child: Icon(Icons.recycling_rounded, color: BagiPorsiColors.green),
+              child: Icon(
+                Icons.recycling_rounded,
+                color: BagiPorsiColors.green,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -476,7 +511,7 @@ class FoodWasteSummary extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     portions == 0
-                        ? 'Ambil porsi pertamamu untuk mulai mengurangi sampah makanan.'
+                        ? 'Totalnya bertambah setiap porsi selesai diambil.'
                         : 'dari $portions porsi yang diselamatkan (estimasi)',
                     style: const TextStyle(
                       fontSize: 12,

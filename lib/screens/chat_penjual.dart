@@ -138,8 +138,19 @@ class _ChatPenjualState extends State<ChatPenjual> {
       body: LayoutBuilder(
         builder: (context, constraints) => Column(
           children: [
-            if (constraints.maxHeight > 380) _buildFoodSummary(),
-            if (constraints.maxHeight > 380) _buildClaimNotice(),
+            // Ringkasan makanan dan info klaim dibatasi tingginya agar area
+            // pesan dan kolom input tetap muat saat teks diperbesar.
+            if (constraints.maxHeight > 380)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * .35,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [_buildFoodSummary(), _buildClaimNotice()],
+                  ),
+                ),
+              ),
             Expanded(
               child: ListenableBuilder(
                 listenable: widget.store,

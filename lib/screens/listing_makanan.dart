@@ -313,7 +313,8 @@ class _ListingMakananState extends State<ListingMakanan>
                               ? null
                               : () => Navigator.of(context).push<void>(
                                   MaterialPageRoute(
-                                    builder: (_) => DampakBaikPage(store: claims),
+                                    builder: (_) =>
+                                        DampakBaikPage(store: claims),
                                   ),
                                 ),
                         );
@@ -605,17 +606,6 @@ class _ListingMakananState extends State<ListingMakanan>
                           height: 1.2,
                           letterSpacing: -0.4,
                           fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        'Kurangi sampah makanan dari setiap porsi yang kamu ambil',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Color(0xD9FFFFFF),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],

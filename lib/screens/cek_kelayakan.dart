@@ -39,26 +39,22 @@ class PanduanKelayakanPage extends StatelessWidget {
     (
       icon: Icons.visibility_outlined,
       title: '1. Lihat',
-      text:
-          'Periksa warna dan permukaan. Waspadai bercak jamur, warna pudar atau gelap tidak merata, dan kemasan menggembung.',
+      text: 'Periksa warna dan permukaan. Waspadai bercak jamur, warna pudar atau gelap tidak merata, dan kemasan menggembung.',
     ),
     (
       icon: Icons.air_rounded,
       title: '2. Cium',
-      text:
-          'Aroma segar atau khas bahan adalah tanda baik. Bau asam, tengik, atau menyengat berarti makanan sebaiknya tidak dimakan.',
+      text: 'Aroma segar atau khas bahan adalah tanda baik. Bau asam, tengik, atau menyengat berarti makanan sebaiknya tidak dimakan.',
     ),
     (
       icon: Icons.touch_app_outlined,
       title: '3. Raba',
-      text:
-          'Tekstur harus sesuai jenisnya. Lendir, berair berlebihan, atau terlalu lembek adalah tanda pembusukan.',
+      text: 'Tekstur harus sesuai jenisnya. Lendir, berair berlebihan, atau terlalu lembek adalah tanda pembusukan.',
     ),
     (
       icon: Icons.schedule_rounded,
       title: '4. Cek waktu',
-      text:
-          'Bandingkan waktu dimasak dengan batas aman konsumsi di halaman detail. Lewat batas aman, jangan dikonsumsi.',
+      text: 'Bandingkan waktu dimasak dengan batas aman konsumsi di halaman detail. Lewat batas aman, jangan dikonsumsi.',
     ),
   ];
 
@@ -411,44 +407,49 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
         child: Icon(Icons.restaurant_rounded, size: 56, color: Colors.white54),
       ),
     );
-    return AspectRatio(
-      aspectRatio: 4 / 3,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (url != null)
-              Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => placeholder,
-              )
-            else
-              placeholder,
-            const DecoratedBox(
-              decoration: BoxDecoration(color: Color(0x33000000)),
-            ),
-            const Positioned.fill(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: CustomPaint(painter: _CornerPainter()),
+    // Tinggi dibatasi agar tombol pindai tetap terlihat tanpa menggulir
+    // pada layar lebar/landscape (rasio 4:3 tetap dipakai di ponsel).
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 300),
+      child: AspectRatio(
+        aspectRatio: 4 / 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (url != null)
+                Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => placeholder,
+                )
+              else
+                placeholder,
+              const DecoratedBox(
+                decoration: BoxDecoration(color: Color(0x33000000)),
               ),
-            ),
-            if (_scanning)
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, _) => Align(
-                    alignment: Alignment(0, _controller.value * 2 - 1),
-                    child: Container(
-                      height: 3,
-                      color: const Color(0xFF7CFFB2),
+              const Positioned.fill(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CustomPaint(painter: _CornerPainter()),
+                ),
+              ),
+              if (_scanning)
+                Positioned.fill(
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) => Align(
+                      alignment: Alignment(0, _controller.value * 2 - 1),
+                      child: Container(
+                        height: 3,
+                        color: const Color(0xFF7CFFB2),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -505,7 +506,9 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            _stages[i >= _stages.length ? _stages.length - 1 : i],
+                            _stages[i >= _stages.length
+                                ? _stages.length - 1
+                                : i],
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 13,

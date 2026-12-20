@@ -96,7 +96,8 @@ void main() {
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('Poin terkumpul'), findsOneWidget);
-      expect(find.text('1 porsi diselamatkan'), findsOneWidget);
+      expect(find.text('Dampak baikmu'), findsOneWidget);
+      expect(find.text('1 porsi'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -208,7 +209,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.byTooltip('Lihat kode ${claim.code}'));
+      // Gulir lewat teks kode di sebelah tombol QR: tooltip kini dirender
+      // lewat overlay sehingga tidak bisa dipakai sebagai acuan gulir.
+      await tester.ensureVisible(find.text(claim.code));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Lihat kode ${claim.code}'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Konfirmasi pengambilan'));

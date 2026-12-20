@@ -103,42 +103,7 @@ class _ProfilState extends State<Profil> {
                       ),
                     ),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Column(
-                      children: [
-                        _identityCard(points, rescued, wasteLabel, level),
-                        const SizedBox(height: 16),
-                        _shortcutPair(
-                          _ProfileShortcut(
-                            icon: Icons.volunteer_activism_outlined,
-                            title: 'Dampak baikmu',
-                            subtitle: '$rescued porsi diselamatkan',
-                            onTap: _showImpact,
-                          ),
-                          _ProfileShortcut(
-                            icon: Icons.add_location_alt_outlined,
-                            title: 'Lokasi pengambilan',
-                            subtitle:
-                                _profile.location ?? 'Atur lokasi terdekatmu',
-                            onTap: _editLocation,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _shortcutPair(
-                          _ProfileShortcut(
-                            icon: Icons.favorite_rounded,
-                            title: 'Restoran favorit',
-                            subtitle: '${_profile.favorites.length} tersimpan',
-                            onTap: _showFavorites,
-                          ),
-                          _ProfileShortcut(
-                            icon: Icons.receipt_long_outlined,
-                            title: 'Riwayat pengambilan',
-                            subtitle: 'Lihat aktivitasmu',
-                            onTap: _showHistory,
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: _identityCard(points, rescued, wasteLabel, level),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -173,7 +138,11 @@ class _ProfilState extends State<Profil> {
                           ),
                         ),
                         _groupTitle('Umum'),
-                        _menu('Restoran favorit', onTap: _showFavorites),
+                        _menu(
+                          'Restoran favorit',
+                          detail: '${_profile.favorites.length} tersimpan',
+                          onTap: _showFavorites,
+                        ),
                         _menu('Riwayat pengambilan', onTap: _showHistory),
                         _menu(
                           'Lokasi tersimpan',
@@ -334,28 +303,6 @@ class _ProfilState extends State<Profil> {
     ),
   );
 
-  Widget _shortcutPair(Widget first, Widget second) => LayoutBuilder(
-    builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      if (constraints.maxWidth / scale < 250) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [first, const SizedBox(height: 12), second],
-        );
-      }
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: first),
-            const SizedBox(width: 12),
-            Expanded(child: second),
-          ],
-        ),
-      );
-    },
-  );
-
   Widget _groupTitle(String label) => Padding(
     padding: const EdgeInsets.only(top: 26, bottom: 12),
     child: Text(
@@ -415,61 +362,5 @@ class _ProfilState extends State<Profil> {
       ),
       const Divider(height: 1, color: BagiPorsiColors.border),
     ],
-  );
-}
-
-class _ProfileShortcut extends StatelessWidget {
-  const _ProfileShortcut({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title, subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(17),
-      side: const BorderSide(color: BagiPorsiColors.border),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              radius: 17,
-              backgroundColor: BagiPorsiColors.mint,
-              child: Icon(icon, size: 20, color: BagiPorsiColors.green),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: BagiPorsiColors.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: BagiPorsiColors.muted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
   );
 }
