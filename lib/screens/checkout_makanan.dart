@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/claim_store.dart';
 import '../data/food_catalog.dart';
 import '../data/food_freshness.dart';
+import '../data/store_hours.dart';
 import '../data/user_profile_store.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../widgets/feature_widgets.dart';
@@ -47,6 +48,10 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
     final limit = widget.safeUntil;
     if (limit != null && !at.isBefore(limit)) {
       return 'Pada jadwal ini makanan sudah tidak layak dikonsumsi. Pilih waktu sebelum ${FoodFreshness.clock(limit)}.';
+    }
+    final hours = StoreHours.of(widget.food.merchantName);
+    if (!hours.isOpenAt(at)) {
+      return 'Toko tutup pada jam itu. Jam buka ${hours.label}.';
     }
     return null;
   }
@@ -241,6 +246,8 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                             pickupAt: _pickupAt!,
                             safeUntil: widget.safeUntil!,
                             error: _pickupError,
+                            hoursLabel: StoreHours.of(widget.food.merchantName)
+                                .label,
                             onChanged: (value) =>
                                 setState(() => _pickupAt = value),
                           ),
@@ -364,7 +371,7 @@ class _CheckoutMakananState extends State<CheckoutMakanan> {
                         const SizedBox(height: 16),
                         Text(
                           _pickupAt != null
-                              ? 'Kode berlaku hingga 1 jam setelah jadwal pengambilan.'
+                              ? 'Kode berlaku hingga 1 jam setelah jadwal pengambilan, atau sampai batas aman makanan bila lebih dulu.'
                               : 'Kode berlaku 2 jam sejak klaim dibuat.',
                           style: const TextStyle(
                             fontSize: 12,

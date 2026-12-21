@@ -40,6 +40,9 @@ class FoodClaim {
     this.userLocation,
     this.pickupAt,
     this.safeUntil,
+    this.reportReason,
+    this.reportNote,
+    this.reportedAt,
   });
 
   static const int pointsPerPortion = 10;
@@ -56,6 +59,11 @@ class FoodClaim {
 
   /// Jadwal pengambilan yang dipilih pengguna, dan batas aman konsumsi makanan.
   final DateTime? pickupAt, safeUntil;
+
+  /// Laporan masalah dari pembeli (hanya untuk klaim yang sudah diambil).
+  final String? reportReason, reportNote;
+  final DateTime? reportedAt;
+  bool get isReported => reportedAt != null;
   int get total => unitPrice * quantity;
   String get totalLabel => food.isFree ? 'Gratis' : rupiah(total);
   String get paymentLabel =>
@@ -66,17 +74,30 @@ class FoodClaim {
       unitPrice;
   int get savedAmount => max(0, originalUnitPrice - unitPrice) * quantity;
 
-  FoodClaim withStatus(ClaimStatus value) => FoodClaim(
+  FoodClaim withStatus(ClaimStatus value) => _copy(status: value);
+
+  FoodClaim withReport(String reason, String note, DateTime at) =>
+      _copy(reportReason: reason, reportNote: note, reportedAt: at);
+
+  FoodClaim _copy({
+    ClaimStatus? status,
+    String? reportReason,
+    String? reportNote,
+    DateTime? reportedAt,
+  }) => FoodClaim(
     code: code,
     food: food,
     quantity: quantity,
     unitPrice: unitPrice,
     createdAt: createdAt,
     expiresAt: expiresAt,
-    status: value,
+    status: status ?? this.status,
     userLocation: userLocation,
     pickupAt: pickupAt,
     safeUntil: safeUntil,
+    reportReason: reportReason ?? this.reportReason,
+    reportNote: reportNote ?? this.reportNote,
+    reportedAt: reportedAt ?? this.reportedAt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -89,6 +110,9 @@ class FoodClaim {
     'userLocation': userLocation?.toJson(),
     'pickupAt': pickupAt?.toIso8601String(),
     'safeUntil': safeUntil?.toIso8601String(),
+    'reportReason': reportReason,
+    'reportNote': reportNote,
+    'reportedAt': reportedAt?.toIso8601String(),
     'food': {
       'merchant': food.merchantName,
       'name': food.foodName,
@@ -133,6 +157,11 @@ class FoodClaim {
       safeUntil: json['safeUntil'] == null
           ? null
           : DateTime.parse(json['safeUntil'] as String),
+      reportReason: json['reportReason'] as String?,
+      reportNote: json['reportNote'] as String?,
+      reportedAt: json['reportedAt'] == null
+          ? null
+          : DateTime.parse(json['reportedAt'] as String),
     );
     if (claim.quantity < 1 ||
         claim.unitPrice < 0 ||
@@ -341,6 +370,22 @@ class ClaimStore extends ChangeNotifier {
     }
     final next = [..._claims];
     next[index] = next[index].withStatus(status);
+    return _save<void>(next, null);
+  }
+
+  /// Melaporkan masalah pada makanan yang sudah diambil (sekali per klaim).
+  Future<void> report(String code, String reason, {String note = ''}) {
+    _checkReady();
+    final index = _claims.indexWhere((c) => c.code == code);
+    if (index < 0 || _claims[index].status != ClaimStatus.collected) {
+      throw StateError('Hanya klaim yang sudah diambil yang dapat dilaporkan.');
+    }
+    if (_claims[index].isReported) {
+      throw StateError('Klaim ini sudah dilaporkan.');
+    }
+    if (reason.trim().isEmpty) throw StateError('Pilih alasan laporan.');
+    final next = [..._claims];
+    next[index] = next[index].withReport(reason.trim(), note.trim(), _now());
     return _save<void>(next, null);
   }
 

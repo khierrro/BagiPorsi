@@ -261,6 +261,31 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _report(FoodClaim claim) async {
+    final result = await showModalBottomSheet<(String, String)>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (_) => _ReportSheet(claim: claim),
+    );
+    if (result == null || !mounted) return;
+    await _run(() => _store!.report(claim.code, result.$1, note: result.$2));
+    if (!mounted) return;
+    final sent = _store!.history.any(
+      (c) => c.code == claim.code && c.isReported,
+    );
+    if (!sent) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Laporan tersimpan di aplikasi (simulasi, tidak dikirim ke toko).',
+        ),
+      ),
+    );
+  }
+
   void _showCode(FoodClaim claim) {
     showModalBottomSheet<void>(
       context: context,
@@ -1016,11 +1041,147 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                 child: const Text('Batalkan klaim'),
               ),
             ],
+            if (status == ClaimStatus.collected) ...[
+              const SizedBox(height: 12),
+              if (claim.isReported)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: BagiPorsiColors.mint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.flag_rounded,
+                        size: 17,
+                        color: BagiPorsiColors.green,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Laporan tersimpan: ${claim.reportReason}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: BagiPorsiColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: _store!.busy ? null : () => _report(claim),
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: const Text('Laporkan masalah'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFBB5547),
+                    side: const BorderSide(color: Color(0xFFE5B8B1)),
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+/// Alasan laporan masalah makanan.
+const claimReportReasons = [
+  'Makanan sudah basi atau berbau',
+  'Tidak sesuai deskripsi',
+  'Jumlah porsi tidak sesuai',
+  'Kemasan rusak atau tidak higienis',
+  'Lainnya',
+];
+
+class _ReportSheet extends StatefulWidget {
+  const _ReportSheet({required this.claim});
+  final FoodClaim claim;
+
+  @override
+  State<_ReportSheet> createState() => _ReportSheetState();
+}
+
+class _ReportSheetState extends State<_ReportSheet> {
+  final _note = TextEditingController();
+  String? _reason;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      4,
+      20,
+      20 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Laporkan masalah',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: BagiPorsiColors.ink,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${widget.claim.food.foodName} · ${widget.claim.food.merchantName}',
+          style: const TextStyle(fontSize: 12, color: BagiPorsiColors.muted),
+        ),
+        const SizedBox(height: 12),
+        RadioGroup<String>(
+          groupValue: _reason,
+          onChanged: (value) => setState(() => _reason = value),
+          child: Column(
+            children: [
+              for (final reason in claimReportReasons)
+                RadioListTile<String>(
+                  value: reason,
+                  title: Text(reason),
+                  contentPadding: EdgeInsets.zero,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _note,
+          maxLines: 3,
+          maxLength: 300,
+          decoration: const InputDecoration(
+            labelText: 'Keterangan tambahan (opsional)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: _reason == null
+              ? null
+              : () => Navigator.pop(context, (_reason!, _note.text.trim())),
+          child: const Text('Kirim laporan'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _HeaderStripes extends CustomPainter {

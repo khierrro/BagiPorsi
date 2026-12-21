@@ -13,7 +13,7 @@
 - Pengujian anonim membutuhkan berkas APK saja. ZIP sumber memuat identitas tim di README.
 
 ### Kredit foto
-- [Nasi Uduk Betawi](https://commons.wikimedia.org/wiki/File:Nasi_Uduk_Betawi.jpg) oleh Gunawan Kartapranata, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Foto dibundel tanpa perubahan.
+- [Nasi Uduk Betawi](https://commons.wikimedia.org/wiki/File:Nasi_Uduk_Betawi.jpg) oleh Gunawan Kartapranata, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Ukuran foto diperkecil.
 - Foto katalog lama dari Unsplash untuk [roti](https://images.unsplash.com/photo-1509440159596-0249088772ff), [sayur](https://images.unsplash.com/photo-1540420773420-3366772f4999) dan [buah](https://images.unsplash.com/photo-1619566636858-adf3ef46400b).
 
 ## Tim Pengembang (Kelompok T08 – Claude Code)
@@ -33,7 +33,9 @@ Berbeda dari aplikasi pesan-antar makanan biasa, BagiPorsi menempatkan **keamana
 
 - **Informasi keamanan pangan** pada setiap makanan: waktu dimasak, **level** (`Segar`, `Baik`, `Cukup`, `Tidak layak`), **persentase kelayakan** (bar penunjuk statis), **batas konsumsi**, dan cara penyimpanan. Semua waktu dihitung dinamis dari tanggal dan jam saat aplikasi diakses, format `dd/MM/yyyy, HH.mm`.
 - **Waktu produksi** dari toko (tanggal dan jam makanan dibuat) di Detail Makanan. Persentase dan level kelayakan dinilai untuk perkiraan waktu ambil (30 menit dari sekarang), dan makanan yang melewati batas aman tidak bisa diambil.
-- **Jadwal pengambilan di Checkout**: tanggal dipilih lewat DatePicker (dibatasi sampai batas aman) dan jam lewat TimePicker format 24 jam. Jadwal yang sudah lewat atau melewati batas aman ditolak.
+- **Jadwal pengambilan di Checkout**: tanggal dipilih lewat DatePicker (dibatasi sampai batas aman) dan jam lewat TimePicker format 24 jam. Jadwal yang sudah lewat, melewati batas aman, atau di luar **jam buka toko** ditolak.
+- **Bahan, alergen, dan status halal** di Detail Makanan. Isinya data contoh dan ditandai demikian di aplikasi.
+- **Laporkan masalah** pada klaim yang sudah diambil (basi, tidak sesuai deskripsi, jumlah tidak sesuai, kemasan rusak, lainnya). Laporan hanya tersimpan di perangkat.
 - **Panduan cek kelayakan makanan** (lihat, cium, raba, cek waktu) dengan tips khusus per makanan.
 - **Scan visual** menggunakan foto kamera atau galeri untuk memperkirakan pencahayaan, kontras dan sebaran warna. Detail sangat rendah dapat memicu saran ambil ulang. Tanpa unggahan, hasil menggunakan simulasi waktu dari katalog. Fitur ini tidak mengenali objek, bakteri atau alergen dan tidak menentukan keamanan pangan.
 - **Food waste yang telah dikurangi** (kg) dan estimasi emisi CO₂e yang dihindari, tampil di Beranda, Profil, dan Dampak Baikmu. Asumsi: 0,4 kg per porsi dan 2,5 kg CO₂e per kg makanan.
@@ -42,7 +44,7 @@ Berbeda dari aplikasi pesan-antar makanan biasa, BagiPorsi menempatkan **keamana
 
 ### 1. Beranda (`ListingMakanan`)
 - **Hero Ramah Lingkungan**: Menampilkan pesan *"Selamatkan porsi, jaga bumi kita."* dengan app bar adaptif yang berubah warna saat halaman digulir.
-- **Pencarian & Filter Multi-Kriteria**: Pencarian nama makanan atau toko secara *real-time*, filter kategori horizontal (`Semua`, `Ayam`, `Nasi`, `Sarapan`, `Bakery`, dll.), filter preferensi (`Porsi gratis` / `Harga hemat`), serta pengurutan (`Rekomendasi`, `Terdekat`, `Stok terbanyak`).
+- **Pencarian & Filter Multi-Kriteria**: Pencarian nama makanan atau toko secara *real-time*, filter kategori horizontal (`Semua`, `Ayam`, `Nasi`, `Sarapan`, `Bakery`, dll.), filter preferensi (`Porsi gratis` / `Harga hemat`), serta pengurutan (`Rekomendasi`, `Terdekat`, `Stok terbanyak`, `Paling segar`, `Segera dikonsumsi`).
 - **Ringkasan Food Waste & Level Keamanan**: kartu food waste yang telah dikurangi, serta label level keamanan dan batas konsumsi pada setiap kartu makanan.
 - **Akses Cepat Aktivitas & Favorit**: Tombol di bilah atas untuk membuka **Restoran Favorit**, **Riwayat Pengambilan**, dan **Notifikasi Aktivitas** yang terhubung langsung dengan status klaim.
 

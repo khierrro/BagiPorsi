@@ -247,7 +247,11 @@ class PickupScheduleCard extends StatelessWidget {
     required this.safeUntil,
     required this.onChanged,
     this.error,
+    this.hoursLabel,
   });
+
+  /// Jam buka toko, misalnya "06.00-21.00".
+  final String? hoursLabel;
 
   final DateTime pickupAt, safeUntil;
   final ValueChanged<DateTime> onChanged;
@@ -347,7 +351,7 @@ class PickupScheduleCard extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           error ??
-              'Makanan ini layak dikonsumsi hingga ${FoodFreshness.clock(safeUntil)}.',
+              'Makanan ini layak dikonsumsi hingga ${FoodFreshness.clock(safeUntil)}.${hoursLabel == null ? '' : ' Toko buka $hoursLabel.'}',
           style: TextStyle(
             fontSize: 12,
             height: 1.4,

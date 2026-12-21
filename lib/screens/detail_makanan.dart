@@ -1,8 +1,7 @@
-import 'cek_kelayakan.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/store_hours.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../data/chat_store.dart';
 import '../data/claim_store.dart';
@@ -10,6 +9,7 @@ import '../data/food_catalog.dart';
 import '../data/food_freshness.dart';
 import '../data/user_profile_store.dart';
 import '../widgets/claim_scope.dart';
+import '../widgets/food_info_card.dart';
 import '../widgets/freshness_widgets.dart';
 import 'chat_penjual.dart';
 import 'checkout_makanan.dart';
@@ -120,10 +120,12 @@ class _DetailMakananState extends State<DetailMakanan> {
     _isFavorite = widget.initialIsFavorite;
   }
 
+  StoreHours get _hours => StoreHours.of(widget.merchantName);
   FoodFreshness get _fresh => FoodFreshness.of(widget.foodName);
 
   /// Perkiraan waktu ambil untuk menilai kelayakan: 30 menit dari sekarang,
-  /// atau sebelum batas aman bila lebih dekat.
+  /// jam buka berikutnya bila toko tutup, atau sebelum batas aman bila lebih
+  /// dekat.
   DateTime get _pickupAt {
     final now = DateTime.now();
     final base = DateTime(
@@ -134,6 +136,9 @@ class _DetailMakananState extends State<DetailMakanan> {
       now.minute,
     ).add(const Duration(minutes: 30));
     final limit = _fresh.safeUntil();
+    final start = _hours.nextOpening(base);
+    if (start.isBefore(limit)) return start;
+    // Toko tutup sampai lewat batas aman: tetap nilai pada waktu terdekat.
     if (base.isBefore(limit)) return base;
     final earlier = limit.subtract(const Duration(minutes: 10));
     return earlier.isAfter(now) ? earlier : now;
@@ -143,6 +148,9 @@ class _DetailMakananState extends State<DetailMakanan> {
     final limit = _fresh.safeUntil();
     if (!_pickupAt.isBefore(limit)) {
       return 'Makanan ini sudah melewati batas aman konsumsi (${FoodFreshness.clock(limit)}).';
+    }
+    if (!_hours.isOpenAt(_pickupAt)) {
+      return 'Toko tutup dan baru buka lagi setelah batas konsumsi. Jam buka ${_hours.label}.';
     }
     return null;
   }
@@ -231,13 +239,6 @@ class _DetailMakananState extends State<DetailMakanan> {
                             'Alasan surplus · ${_food.surplusReason}',
                             style: _bodyStyle,
                           ),
-                          const Text(
-                            'Contoh katalog. Bahan dan alergen belum dikonfirmasi. Tanyakan kepada toko sebelum mengambil.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: BagiPorsiColors.muted,
-                            ),
-                          ),
                           const SizedBox(height: 22),
                           const Text('Waktu produksi', style: _sectionTitle),
                           const SizedBox(height: 10),
@@ -262,42 +263,10 @@ class _DetailMakananState extends State<DetailMakanan> {
                               color: BagiPorsiColors.muted,
                             ),
                           ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              TextButton.icon(
-                                onPressed: () =>
-                                    Navigator.of(context).push<void>(
-                                      MaterialPageRoute(
-                                        builder: (_) => PanduanKelayakanPage(
-                                          foodName: widget.foodName,
-                                          imageUrl: _food.imageUrl,
-                                          evaluateAt: _pickupAt,
-                                        ),
-                                      ),
-                                    ),
-                                icon: const Icon(Icons.menu_book_outlined),
-                                label: const Text('Panduan cek'),
-                              ),
-                              TextButton.icon(
-                                onPressed: () =>
-                                    Navigator.of(context).push<void>(
-                                      MaterialPageRoute(
-                                        builder: (_) => ScanKelayakanPage(
-                                          foodName: widget.foodName,
-                                          imageUrl: _food.imageUrl,
-                                          evaluateAt: _pickupAt,
-                                        ),
-                                      ),
-                                    ),
-                                icon: const Icon(
-                                  Icons.document_scanner_outlined,
-                                ),
-                                label: const Text('Scan makanan'),
-                              ),
-                            ],
-                          ),
+                          const SizedBox(height: 22),
+                          const Text('Bahan & alergen', style: _sectionTitle),
+                          const SizedBox(height: 10),
+                          FoodInfoCard(foodName: widget.foodName),
                           const SizedBox(height: 22),
                           const Text('Atur jumlah porsi', style: _sectionTitle),
                           const SizedBox(height: 10),

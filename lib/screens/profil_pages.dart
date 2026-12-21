@@ -468,13 +468,17 @@ class DampakBaikPage extends StatelessWidget {
                         children: [first, const SizedBox(height: 12), second],
                       );
                     }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: first),
-                        const SizedBox(width: 12),
-                        Expanded(child: second),
-                      ],
+                    // Row di dalam ListView tidak punya tinggi maksimum, jadi
+                    // stretch butuh IntrinsicHeight agar tidak error.
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: first),
+                          const SizedBox(width: 12),
+                          Expanded(child: second),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -806,7 +810,7 @@ class TentangBagiPorsiPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       const SelectableText(
-                        'Foto Nasi Uduk Betawi © Gunawan Kartapranata, Wikimedia Commons. CC BY-SA 3.0.\nhttps://commons.wikimedia.org/wiki/File:Nasi_Uduk_Betawi.jpg\nhttps://creativecommons.org/licenses/by-sa/3.0/\nFoto roti, buah dan sayuran dari Unsplash.',
+                        'Foto Nasi Uduk Betawi © Gunawan Kartapranata, Wikimedia Commons. CC BY-SA 3.0. Ukuran diperkecil.\nhttps://commons.wikimedia.org/wiki/File:Nasi_Uduk_Betawi.jpg\nhttps://creativecommons.org/licenses/by-sa/3.0/\nFoto roti, buah dan sayuran dari Unsplash.',
                         style: TextStyle(
                           fontSize: 12,
                           color: BagiPorsiColors.muted,

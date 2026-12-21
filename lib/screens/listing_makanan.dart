@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../data/food_freshness.dart';
+import '../data/store_hours.dart';
 import '../widgets/feature_widgets.dart';
 import 'cek_kelayakan.dart';
 
@@ -295,6 +296,21 @@ class _ListingMakananState extends State<ListingMakanan>
           store?.available(a) ?? a.portionsLeft,
         ),
       );
+    } else if (_sortBy == 'Paling segar') {
+      final now = DateTime.now();
+      foods.sort(
+        (a, b) =>
+            FoodFreshness.of(b.foodName)
+                .percentAt(now)
+                .compareTo(FoodFreshness.of(a.foodName).percentAt(now)),
+      );
+    } else if (_sortBy == 'Segera dikonsumsi') {
+      foods.sort(
+        (a, b) =>
+            FoodFreshness.of(a.foodName)
+                .safeUntil()
+                .compareTo(FoodFreshness.of(b.foodName).safeUntil()),
+      );
     }
 
     final now = DateTime.now();
@@ -302,7 +318,12 @@ class _ListingMakananState extends State<ListingMakanan>
         foods.where((food) {
           final limit = FoodFreshness.of(food.foodName).safeUntil();
           return limit.isAfter(now) &&
-              limit.difference(now) <= const Duration(hours: 4);
+              limit.difference(now) <= const Duration(hours: 4) &&
+              // Waktu ambil paling cepat 30 menit lagi. Jangan sorot makanan
+              // yang tokonya baru buka setelah batas konsumsinya.
+              StoreHours.of(food.merchantName)
+                  .nextOpening(now.add(const Duration(minutes: 30)))
+                  .isBefore(limit);
         }).toList()..sort(
           (a, b) =>
               FoodFreshness.of(a.foodName)
@@ -993,7 +1014,13 @@ class _ListingMakananState extends State<ListingMakanan>
   }
 
   void _showSortSheet() {
-    const options = ['Rekomendasi', 'Terdekat', 'Stok terbanyak'];
+    const options = [
+      'Rekomendasi',
+      'Terdekat',
+      'Stok terbanyak',
+      'Paling segar',
+      'Segera dikonsumsi',
+    ];
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
