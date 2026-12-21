@@ -4,7 +4,7 @@
 
 ---
 
-## Versi 2.3.0 (23)
+## Versi 2.4.0 (24)
 
 - Beranda menyorot satu makanan dengan batas konsumsi terdekat dalam empat jam. Gunakan Scan, Dampak, dan Panduan untuk membuka fitur terkait. Setelah ada pengambilan, tombol Dampak menampilkan kilogram yang diselamatkan.
 - Peta ilustrasi menyediakan pilihan daftar, penanda toko, dan legenda. Pilihan menu, alasan surplus, stok, dan waktu produksi adalah data contoh. Tanyakan kandungan bahan dan alergen kepada penjual.
