@@ -69,7 +69,20 @@ class FoodListing {
   final bool isFree;
   final List<String> categories;
 
-  String get imageUrl => photo.startsWith('https://')
-      ? photo
-      : 'https://images.unsplash.com/$photo?auto=format&fit=crop&w=600&q=80';
+  // Restore both legacy Unsplash URLs and local paths saved in claims.
+  String get imageUrl {
+    if (foodName == 'Nasi Uduk Komplit') {
+      return 'assets/foods/Nasi_Uduk_Betawi.jpg';
+    }
+    final id = RegExp(r'photo-[0-9]+-[a-f0-9]+').firstMatch(photo)?.group(0);
+    return 'assets/foods/$id.jpg';
+  }
+
+  String get surplusReason => switch (foodName) {
+    'Roti Gandum & Croissant' => 'Sisa produksi roti hari ini.',
+    'Nasi Uduk Komplit' => 'Porsi sarapan yang belum terjual.',
+    'Paket Sayuran Segar' => 'Stok sayuran melebihi pesanan hari ini.',
+    'Paket Buah Campur' => 'Paket buah yang belum terjual.',
+    _ => 'Stok berlebih dari toko.',
+  };
 }

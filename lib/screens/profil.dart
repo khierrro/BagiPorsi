@@ -110,14 +110,34 @@ class _ProfilState extends State<Profil> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _groupTitle('Lebih banyak kebaikan'),
+                        Material(
+                          color: BagiPorsiColors.mint,
+                          borderRadius: BorderRadius.circular(16),
+                          child: ListTile(
+                            onTap: _showImpact,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            title: const Text(
+                              'Dampak baikmu',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            subtitle: Text(
+                              rescued == 0
+                                  ? 'Mulai dengan satu porsi untuk melihat dampakmu.\nLihat detail dampak →'
+                                  : 'Estimasi $wasteLabel makanan terselamatkan dan ${claims?.co2SavedLabel ?? "0,0 kg"} emisi CO₂e dihindari.\nLihat detail dampak →',
+                            ),
+                          ),
+                        ),
+                        _groupTitle('Aktivitas'),
                         _menu(
                           'Poin kamu',
-                          detail: '$points poin',
+                          detail: '$points poin · $level',
                           onTap: _showPoints,
                         ),
                         _menu(
-                          'Dampak baikmu',
+                          'Porsi diselamatkan',
                           detail: '$rescued porsi',
                           onTap: _showImpact,
                         ),
@@ -137,13 +157,13 @@ class _ProfilState extends State<Profil> {
                             ),
                           ),
                         ),
-                        _groupTitle('Umum'),
+                        _menu('Riwayat pengambilan', onTap: _showHistory),
+                        _groupTitle('Tersimpan'),
                         _menu(
                           'Restoran favorit',
                           detail: '${_profile.favorites.length} tersimpan',
                           onTap: _showFavorites,
                         ),
-                        _menu('Riwayat pengambilan', onTap: _showHistory),
                         _menu(
                           'Lokasi tersimpan',
                           subtitle: _profile.savedLocations.isEmpty
@@ -288,23 +308,60 @@ class _ProfilState extends State<Profil> {
     borderRadius: BorderRadius.circular(10),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: BagiPorsiColors.green,
+      child:
+          MediaQuery.textScalerOf(context).scale(14) * 21 >
+              MediaQuery.sizeOf(context).width - 64
+          ? ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: BagiPorsiColors.green,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : Column(
+              children: [
+                AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  child: Text(
+                    value,
+                    key: ValueKey(value),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: BagiPorsiColors.green,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: BagiPorsiColors.muted,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11, color: BagiPorsiColors.muted),
-          ),
-        ],
-      ),
     ),
   );
 

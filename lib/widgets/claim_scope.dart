@@ -10,11 +10,12 @@ class ClaimScope extends InheritedNotifier<ClaimStore> {
     required ClaimStore store,
     required this.chatStore,
     this.onOpenClaims,
+    this.onOpenHome,
     this.profile,
     required super.child,
   }) : super(notifier: store);
   final ChatStore chatStore;
-  final VoidCallback? onOpenClaims;
+  final VoidCallback? onOpenClaims, onOpenHome;
   final UserProfileStore? profile;
   ClaimStore get store => notifier!;
   static ClaimScope? maybeOf(BuildContext context) =>

@@ -74,6 +74,10 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
   List<FoodListing> get _foods {
     final query = _search.text.trim().toLowerCase();
     final foods = foodCatalog.where((food) {
+      if (_available(food) <= 0 ||
+          FoodFreshness.of(food.foodName).level == FreshnessLevel.tidakLayak) {
+        return false;
+      }
       final price =
           int.tryParse(food.discountPrice.replaceAll(RegExp(r'[^0-9]'), '')) ??
           0;
@@ -103,16 +107,25 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
   int _available(FoodListing food) =>
       ClaimScope.maybeOf(context)?.store.available(food) ?? food.portionsLeft;
 
-  void _select(FoodListing food) {
-    setState(() => _selectedMerchant = food.merchantName);
-    FocusManager.instance.primaryFocus?.unfocus();
-    if (_sheet.isAttached) {
+  bool _listOpen = false;
+  void _toggleList(bool open) {
+    if (!_sheet.isAttached) return;
+    final target = open ? 0.88 : 0.38;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sheet.jumpTo(target);
+    } else {
       _sheet.animateTo(
-        .52,
-        duration: const Duration(milliseconds: 250),
+        target,
+        duration: const Duration(milliseconds: 230),
         curve: Curves.easeOut,
       );
     }
+  }
+
+  void _select(FoodListing food) {
+    setState(() => _selectedMerchant = food.merchantName);
+    FocusManager.instance.primaryFocus?.unfocus();
+    _toggleList(true);
   }
 
   void _pickupInfo(FoodListing food) {
@@ -172,171 +185,239 @@ class _PetaState extends State<Peta> with WidgetsBindingObserver {
                         ],
                       );
                     }
-                    return ClipRect(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: CustomPaint(
-                              painter: const _NeighborhoodPainter(),
-                            ),
-                          ),
-                          Positioned(
-                            top: 8,
-                            left: 0,
-                            right: 0,
-                            child: _buildFilterBar(floating: true),
-                          ),
-                          if (!compact)
-                            const Positioned(
-                              top: 62,
-                              left: 16,
-                              child: InfoPill(
-                                'Peta ilustrasi · toko contoh',
-                                icon: Icons.info_outline,
-                                color: Color(0xFF597168),
-                                background: Colors.white,
-                              ),
-                            ),
-                          for (final food in foods)
+                    return NotificationListener<
+                      DraggableScrollableNotification
+                    >(
+                      onNotification: (e) {
+                        final open = e.extent > .68;
+                        if (open != _listOpen) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted && _listOpen != open) {
+                              setState(() => _listOpen = open);
+                            }
+                          });
+                        }
+                        return false;
+                      },
+                      child: ClipRect(
+                        child: Stack(
+                          children: [
                             Positioned.fill(
-                              top: compact ? 64 : 102,
-                              bottom:
-                                  constraints.maxHeight * (compact ? .38 : .48),
-                              child: Align(
-                                alignment:
-                                    _positions[foodCatalog.indexOf(food)],
-                                child: _buildMapMarker(food, compact),
+                              child: CustomPaint(
+                                painter: const _NeighborhoodPainter(),
                               ),
                             ),
-                          Positioned(
-                            right: 16,
-                            bottom: constraints.maxHeight * .50,
-                            child: Material(
-                              color: Colors.white,
-                              shape: const CircleBorder(
-                                side: BorderSide(color: BagiPorsiColors.border),
-                              ),
-                              elevation: 3,
-                              shadowColor: const Color(0x33000000),
-                              child: IconButton(
-                                tooltip: 'Pusatkan area',
-                                onPressed: () =>
-                                    setState(() => _selectedMerchant = null),
-                                icon: const Icon(
-                                  Icons.my_location_rounded,
-                                  color: BagiPorsiColors.ink,
-                                  size: 20,
+                            Positioned(
+                              top: 8,
+                              left: 0,
+                              right: 0,
+                              child: _buildFilterBar(floating: true),
+                            ),
+                            if (!compact)
+                              const Positioned(
+                                top: 62,
+                                left: 16,
+                                child: InfoPill(
+                                  'Peta ilustrasi · toko contoh',
+                                  icon: Icons.info_outline,
+                                  color: Color(0xFF597168),
+                                  background: Colors.white,
                                 ),
                               ),
-                            ),
-                          ),
-                          DraggableScrollableSheet(
-                            controller: _sheet,
-                            initialChildSize: compact ? .38 : .48,
-                            minChildSize: .26,
-                            maxChildSize: .88,
-                            builder: (context, scrollController) => Container(
-                              decoration: const BoxDecoration(
+                            for (final food in foods)
+                              Positioned.fill(
+                                top: compact ? 64 : 102,
+                                bottom:
+                                    constraints.maxHeight *
+                                    (compact ? .38 : .48),
+                                child: Align(
+                                  alignment:
+                                      _positions[foodCatalog.indexOf(food)],
+                                  child: _buildMapMarker(food, compact),
+                                ),
+                              ),
+                            Positioned(
+                              right: 16,
+                              bottom: constraints.maxHeight * .50,
+                              child: Material(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(24),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0x22000000),
-                                    blurRadius: 20,
-                                    offset: Offset(0, -4),
+                                shape: const CircleBorder(
+                                  side: BorderSide(
+                                    color: BagiPorsiColors.border,
                                   ),
-                                ],
+                                ),
+                                elevation: 3,
+                                shadowColor: const Color(0x33000000),
+                                child: IconButton(
+                                  tooltip: 'Pusatkan area',
+                                  onPressed: () =>
+                                      setState(() => _selectedMerchant = null),
+                                  icon: const Icon(
+                                    Icons.my_location_rounded,
+                                    color: BagiPorsiColors.ink,
+                                    size: 20,
+                                  ),
+                                ),
                               ),
-                              child: ListView(
-                                controller: scrollController,
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  10,
-                                  16,
-                                  24,
-                                ),
-                                children: [
-                                  Center(
-                                    child: Container(
-                                      width: 40,
-                                      height: 4,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFD5DBD8),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                    ),
+                            ),
+                            DraggableScrollableSheet(
+                              controller: _sheet,
+                              initialChildSize: compact ? .38 : .48,
+                              minChildSize: .26,
+                              maxChildSize: .88,
+                              builder: (context, scrollController) => Container(
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(24),
                                   ),
-                                  const SizedBox(height: 14),
-                                  Wrap(
-                                    alignment: WrapAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      Text(
-                                        '${foods.length} pilihan untuk diselamatkan',
-                                        style: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w800,
-                                          color: BagiPorsiColors.ink,
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 6,
-                                        ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Color(0x22000000),
+                                      blurRadius: 20,
+                                      offset: Offset(0, -4),
+                                    ),
+                                  ],
+                                ),
+                                child: ListView(
+                                  controller: scrollController,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    10,
+                                    16,
+                                    24,
+                                  ),
+                                  children: [
+                                    Center(
+                                      child: Container(
+                                        width: 40,
+                                        height: 4,
                                         decoration: BoxDecoration(
-                                          color: BagiPorsiColors.mint,
+                                          color: const Color(0xFFD5DBD8),
                                           borderRadius: BorderRadius.circular(
-                                            20,
+                                            4,
                                           ),
                                         ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.shopping_bag_outlined,
-                                              size: 13,
-                                              color: BagiPorsiColors.green,
-                                            ),
-                                            SizedBox(width: 4),
-                                            Flexible(
-                                              child: Text(
-                                                'Ambil sendiri',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: BagiPorsiColors.green,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                                      ),
+                                    ),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: TextButton.icon(
+                                        onPressed: () =>
+                                            _toggleList(!_listOpen),
+                                        icon: Icon(
+                                          _listOpen
+                                              ? Icons.map_outlined
+                                              : Icons.list_alt_rounded,
+                                        ),
+                                        label: Text(
+                                          _listOpen
+                                              ? 'Lihat peta'
+                                              : 'Lihat daftar',
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                  if (compact)
-                                    const Text('Peta ilustrasi · toko contoh'),
-                                  const SizedBox(height: 3),
-                                  const Text(
-                                    'Tarik ke atas untuk melihat semua makanan · Bebas ongkir',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: BagiPorsiColors.muted,
                                     ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  if (foods.isEmpty) _empty(),
-                                  for (final food in foods) _foodCard(food),
-                                ],
+                                    if (_selectedMerchant != null &&
+                                        foods.isNotEmpty &&
+                                        foods.first.merchantName ==
+                                            _selectedMerchant)
+                                      Text(
+                                        'Dipilih · $_selectedMerchant',
+                                        style: const TextStyle(
+                                          color: BagiPorsiColors.green,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        Text(
+                                          '${foods.length} pilihan untuk diselamatkan',
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w800,
+                                            color: BagiPorsiColors.ink,
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: BagiPorsiColors.mint,
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.shopping_bag_outlined,
+                                                size: 13,
+                                                color: BagiPorsiColors.green,
+                                              ),
+                                              SizedBox(width: 4),
+                                              Flexible(
+                                                child: Text(
+                                                  'Ambil sendiri',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color:
+                                                        BagiPorsiColors.green,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (compact)
+                                      const Text(
+                                        'Peta ilustrasi · toko contoh',
+                                      ),
+                                    const Wrap(
+                                      spacing: 12,
+                                      runSpacing: 4,
+                                      children: [
+                                        InfoPill(
+                                          'Gratis',
+                                          icon: Icons.volunteer_activism,
+                                          color: BagiPorsiColors.green,
+                                          background: BagiPorsiColors.mint,
+                                        ),
+                                        InfoPill(
+                                          'Harga hemat',
+                                          icon: Icons.restaurant,
+                                          color: BagiPorsiColors.orange,
+                                          background: Color(0xfffff3e5),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    const Text(
+                                      'Tarik ke atas untuk melihat semua makanan · Bebas ongkir',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: BagiPorsiColors.muted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    if (foods.isEmpty) _empty(),
+                                    for (final food in foods) _foodCard(food),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -681,6 +762,31 @@ class _NeighborhoodPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(rect, const Radius.circular(12)),
           block,
+        );
+      }
+    }
+    for (final spot in [
+      const Offset(.1, .25),
+      const Offset(.84, .36),
+      const Offset(.36, .15),
+    ]) {
+      final origin = Offset(size.width * spot.dx, size.height * spot.dy);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: origin, width: 52, height: 38),
+          const Radius.circular(10),
+        ),
+        Paint()..color = const Color(0xffc5e5c2),
+      );
+      for (final delta in [
+        const Offset(-12, 5),
+        const Offset(10, -6),
+        const Offset(3, 9),
+      ]) {
+        canvas.drawCircle(
+          origin + delta,
+          5,
+          Paint()..color = const Color(0xff98c99d),
         );
       }
     }

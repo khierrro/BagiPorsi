@@ -64,7 +64,7 @@ class AppSearchBar extends StatelessWidget {
         cursorColor: BagiPorsiColors.green,
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: const TextStyle(color: Color(0xFF858D89), fontSize: 14),
+          hintStyle: const TextStyle(color: BagiPorsiColors.muted, fontSize: 14),
           prefixIcon: const Icon(Icons.search, color: _iconColor),
           suffixIcon: value.text.isEmpty
               ? emptyTrailing

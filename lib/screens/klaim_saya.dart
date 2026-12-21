@@ -1,3 +1,5 @@
+import 'profil_pages.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -42,7 +44,78 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
   bool _ownsStore = false;
   late bool _history = widget.initialHistory;
   final _fallbackChat = ChatStore();
+  final _scroll = ScrollController();
   Timer? _timer;
+  FoodClaim? _reward;
+
+  void _home() {
+    final home = ClaimScope.maybeOf(context)?.onOpenHome;
+    if (!widget.embedded) Navigator.of(context).maybePop();
+    home?.call();
+  }
+
+  Widget _rewardPanel(FoodClaim c) => Semantics(
+    liveRegion: true,
+    child: Material(
+      color: BagiPorsiColors.mint,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TweenAnimationBuilder<double>(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 260),
+              tween: Tween(begin: 0, end: 1),
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: const Icon(
+                Icons.check_circle_rounded,
+                size: 40,
+                color: BagiPorsiColors.green,
+              ),
+            ),
+            const Text(
+              'Pengambilan berhasil!',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${c.quantity} porsi · +${c.pointsEarned} poin\nEstimasi ${(c.quantity * ClaimStore.kgPerPortion).toStringAsFixed(1).replaceAll('.', ',')} kg makanan terselamatkan',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => DampakBaikPage(store: _store),
+                ),
+              ),
+              child: const Text('Lihat dampak saya'),
+            ),
+            TextButton(
+              onPressed: _home,
+              child: const Text('Kembali ke Beranda'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _timeLeft(FoodClaim c) {
+    final minutes = (c.expiresAt.difference(DateTime.now()).inSeconds / 60)
+        .ceil()
+        .clamp(0, 999999);
+    return Text(
+      'Kode aktif · ${minutes ~/ 60} jam ${minutes % 60} menit lagi',
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: BagiPorsiColors.green,
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -71,6 +144,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_ownsStore) _store?.dispose();
@@ -181,13 +255,8 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
         if (sheetContext != null && sheetContext.mounted) {
           Navigator.pop(sheetContext);
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Pengambilan selesai! +${claim.pointsEarned} poin kebaikan ditambahkan.',
-            ),
-          ),
-        );
+        setState(() => _reward = claim);
+        if (_scroll.hasClients) _scroll.jumpTo(0);
       }
     }
   }
@@ -235,6 +304,8 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 18),
                   if (active) ...[
+                    _timeLeft(claim),
+                    const SizedBox(height: 8),
                     _consumeBy(claim),
                     const SizedBox(height: 16),
                   ],
@@ -242,7 +313,9 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                     Center(
                       child: QrImageView(
                         data: 'BAGIPORSI|${claim.code}',
-                        size: 200,
+                        size: MediaQuery.sizeOf(context).width < 360
+                            ? 196
+                            : 232,
                         backgroundColor: Colors.white,
                         semanticsLabel: 'QR untuk ${claim.code}',
                       ),
@@ -310,6 +383,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
         body: SafeArea(
           top: false,
           child: CustomScrollView(
+            controller: _scroll,
             slivers: [
               SliverToBoxAdapter(
                 child: ClipRRect(
@@ -428,6 +502,13 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+              if (_reward != null && !_history)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: _rewardPanel(_reward!),
+                  ),
+                ),
               if (!_store!.loaded)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -444,7 +525,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                     ),
                   ),
                 )
-              else if (claims.isEmpty)
+              else if (claims.isEmpty && (_history || _reward == null))
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: Padding(
@@ -477,7 +558,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                         Text(
                           _history
                               ? 'Klaim yang sudah diambil, dibatalkan, atau kedaluwarsa akan muncul di sini.'
-                              : 'Pilih makanan di Beranda atau Peta, lalu konfirmasi klaim untuk mendapatkan kode pengambilan.',
+                              : 'Temukan makanan berlebih di sekitarmu dan ambil porsi pertamamu.',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 13,
@@ -485,11 +566,18 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                             color: BagiPorsiColors.muted,
                           ),
                         ),
+                        if (!_history) ...[
+                          const SizedBox(height: 14),
+                          FilledButton(
+                            onPressed: _home,
+                            child: const Text('Cari makanan'),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 )
-              else
+              else if (claims.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                   sliver: SliverList.separated(
@@ -780,7 +868,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
                     IconButton.filledTonal(
                       tooltip: 'Lihat kode ${claim.code}',
                       onPressed: () => _showCode(claim),
-                      icon: const Icon(Icons.qr_code_2_rounded),
+                      icon: const Icon(Icons.qr_code_2_rounded, size: 32),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: BagiPorsiColors.green,
@@ -812,6 +900,18 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
               ],
             ),
             if (active) ...[
+              const SizedBox(height: 8),
+              _timeLeft(claim),
+              const SizedBox(height: 8),
+              const LinearProgressIndicator(
+                value: .5,
+                semanticsLabel: 'Progres pengambilan',
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Diklaim → Tunjukkan QR di toko → Konfirmasi',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 8),
               _consumeBy(claim),
             ],

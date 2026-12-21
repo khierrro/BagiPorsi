@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/food_catalog.dart';
 import '../design/bagi_porsi_theme.dart';
 import '../screens/detail_makanan.dart';
+import 'claim_scope.dart';
 
 class FoodPhoto extends StatelessWidget {
   const FoodPhoto({
@@ -19,7 +20,7 @@ class FoodPhoto extends StatelessWidget {
     borderRadius: BorderRadius.circular(radius),
     child: SizedBox.square(
       dimension: size,
-      child: Image.network(
+      child: Image.asset(
         food.imageUrl,
         fit: BoxFit.cover,
         excludeFromSemantics: true,
@@ -74,6 +75,7 @@ class InfoPill extends StatelessWidget {
 }
 
 void openFoodDetails(BuildContext context, FoodListing food) {
+  final profile = ClaimScope.maybeOf(context)?.profile;
   Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
       builder: (_) => DetailMakanan(
@@ -85,6 +87,10 @@ void openFoodDetails(BuildContext context, FoodListing food) {
         discountPrice: food.discountPrice,
         imageUrl: food.imageUrl,
         isFree: food.isFree,
+        initialIsFavorite: profile?.isFavorite(food.merchantName) ?? false,
+        onToggleFavorite: profile == null
+            ? null
+            : () => profile.toggleFavorite(food.merchantName),
       ),
     ),
   );

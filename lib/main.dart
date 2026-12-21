@@ -47,6 +47,7 @@ class _BagiPorsiAppState extends State<BagiPorsiApp> {
       store: _claims,
       chatStore: _chatStore,
       profile: _profile,
+      onOpenHome: () => _navigationKey.currentState?.showHome(),
       onOpenClaims: () => _navigationKey.currentState?.showClaims(),
       child: MaterialApp(
         title: 'BagiPorsi',
@@ -74,6 +75,7 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
 
+  void showHome() => setState(() => _selectedIndex = 0);
   void showClaims() => setState(() => _selectedIndex = 2);
 
   late final _chatStore = widget.chatStore ?? ChatStore();

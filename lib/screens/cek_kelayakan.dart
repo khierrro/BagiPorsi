@@ -340,9 +340,9 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
 
   static const _stages = [
     'Menganalisis warna dan permukaan…',
-    'Memeriksa tekstur…',
-    'Mencari tanda jamur atau lendir…',
-    'Mencocokkan dengan waktu masak…',
+    'Mengukur pencahayaan…',
+    'Membandingkan pola warna…',
+    'Menyiapkan hasil simulasi…',
   ];
 
   @override
@@ -411,6 +411,9 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
       _scanning = true;
       _result = null;
     });
+    _controller.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 1500);
     _controller.forward(from: 0);
   }
 
@@ -437,10 +440,23 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
       );
     }
 
+    if (check != null && check.lowDetail) {
+      return const _ScanResult(
+        fit: false,
+        score: 0,
+        title: 'Detail foto kurang jelas',
+        advice: 'Gambar mungkin buram atau terlalu polos. Fokuskan kamera pada makanan dan ambil ulang.',
+        items: [_ScanItem('Kontras', 'Terlalu rendah', _Status.warn)],
+      );
+    }
     final photoItems = check == null
         ? const [
-            _ScanItem('Warna', 'Normal dan merata', _Status.ok),
-            _ScanItem('Jamur / lendir', 'Tidak terdeteksi', _Status.ok),
+            _ScanItem('Warna', 'Contoh dari toko', _Status.warn),
+            _ScanItem(
+              'Warna hijau keabu-abuan',
+              'Belum diperiksa',
+              _Status.warn,
+            ),
           ]
         : [
             _ScanItem('Warna', switch (check.darkSpots) {
@@ -448,10 +464,10 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
               PhotoLevel.warn => 'Ada bercak gelap',
               PhotoLevel.bad => 'Banyak bercak gelap',
             }, _status(check.darkSpots)),
-            _ScanItem('Jamur / lendir', switch (check.mold) {
+            _ScanItem('Warna hijau keabu-abuan', switch (check.mold) {
               PhotoLevel.ok => 'Tidak terdeteksi',
-              PhotoLevel.warn => 'Ada warna mirip jamur',
-              PhotoLevel.bad => 'Warna jamur terdeteksi',
+              PhotoLevel.warn => 'Ada area serupa',
+              PhotoLevel.bad => 'Banyak area serupa',
             }, _status(check.mold)),
           ];
     final photoBad =
@@ -461,7 +477,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
         check != null &&
         (check.darkSpots == PhotoLevel.warn || check.mold == PhotoLevel.warn);
     const photoBadAdvice =
-        'Foto menunjukkan tanda pembusukan seperti bercak gelap atau warna jamur. Jangan dimakan.';
+        'Ada area gelap atau warna yang perlu diperiksa. Simulasi tidak dapat membedakan warna alami dan tanda kerusakan.';
 
     // Foto umum dari Profil: belum ada data waktu masak.
     if (widget.foodName == null) {
@@ -470,15 +486,15 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
         fit: !photoBad,
         score: photoBad ? 0 : score,
         title: photoBad
-            ? 'Tidak layak dikonsumsi'
+            ? 'Periksa kondisi makanan'
             : photoWarn
             ? 'Periksa lebih teliti'
-            : 'Tampak layak',
+            : 'Tidak ada indikasi visual mencurigakan',
         advice: photoBad
             ? photoBadAdvice
             : photoWarn
-            ? 'Ada bagian foto yang perlu dicek langsung. Cium aromanya dan buang bagian yang berubah warna.'
-            : 'Tidak tampak tanda pembusukan pada foto. Tetap cek aroma, tekstur, dan waktu masaknya.',
+            ? 'Periksa langsung bagian yang berbeda warna. Bila ragu, jangan dikonsumsi.'
+            : 'Skor hanya merangkum warna foto. Aplikasi tidak mengenali objek, bakteri, atau keamanan pangan.',
         items: [
           ...photoItems,
           const _ScanItem('Pencahayaan foto', 'Cukup', _Status.ok),
@@ -507,7 +523,11 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
           if (check == null) ...const [
             _ScanItem('Warna', 'Berisiko berubah', _Status.warn),
             _ScanItem('Tekstur', 'Berisiko menurun', _Status.warn),
-            _ScanItem('Jamur / lendir', 'Berisiko muncul', _Status.warn),
+            _ScanItem(
+              'Warna hijau keabu-abuan',
+              'Berisiko muncul',
+              _Status.warn,
+            ),
           ] else
             ...photoItems,
           const _ScanItem(
@@ -525,7 +545,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
       photoItems[0],
       _ScanItem(
         'Tekstur',
-        nowWarn ? 'Mulai melunak' : 'Sesuai jenisnya',
+        'Periksa langsung',
         nowWarn ? _Status.warn : _Status.ok,
       ),
       photoItems[1],
@@ -535,7 +555,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
       return _ScanResult(
         fit: false,
         score: 0,
-        title: 'Tidak layak dikonsumsi',
+        title: 'Periksa kondisi makanan',
         advice: photoBadAdvice,
         items: items,
       );
@@ -564,12 +584,12 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     return _ScanResult(
       fit: true,
       score: (percent - (check?.penalty ?? 0)).clamp(0, 100),
-      title: warn ? 'Layak, konsumsi segera' : 'Layak dikonsumsi',
+      title: warn ? 'Periksa kondisi dan waktu' : 'Masih dalam jadwal konsumsi',
       advice: photoWarn
-          ? 'Masih dalam batas aman, tetapi ada bagian foto yang perlu dicek langsung. Buang bagian yang berubah warna dan konsumsi dalam ${fresh.leftLabelAt(at)}.'
+          ? 'Periksa perubahan warna secara langsung. Jika ragu, jangan dikonsumsi.'
           : warn
           ? 'Pada $when makanan masih dalam batas aman, tetapi kualitas mulai menurun. Konsumsi secepatnya dalam ${fresh.leftLabelAt(at)}.'
-          : 'Tidak ditemukan tanda pembusukan. Pada $when makanan diperkirakan masih ${level(levelAt)}. Tetap cek aroma sebelum makan.',
+          : 'Pada $when makanan diperkirakan masih ${level(levelAt)}. Tetap cek aroma sebelum makan.',
       items: [
         ...items,
         _ScanItem(
@@ -616,7 +636,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                   errorBuilder: (context, error, stackTrace) => placeholder,
                 )
               else if (url != null)
-                Image.network(
+                Image.asset(
                   url,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => placeholder,
@@ -699,7 +719,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
         : _photo != null
         ? 'Foto kamu siap dipindai.'
         : widget.foodName == null
-        ? 'Unggah foto makanan yang ingin kamu cek.'
+        ? 'Fokuskan kamera pada makanan di tempat terang.'
         : 'Pakai foto dari toko, atau unggah foto makananmu sendiri.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -730,7 +750,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
             final camera = OutlinedButton.icon(
               onPressed: busy ? null : () => _pick(ImageSource.camera),
               icon: const Icon(Icons.photo_camera_outlined),
-              label: const Text('Ambil foto'),
+              label: Text(_photo == null ? 'Ambil foto' : 'Ambil ulang foto'),
             );
             final gallery = OutlinedButton.icon(
               onPressed: busy ? null : () => _pick(ImageSource.gallery),
@@ -783,7 +803,9 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Dinilai untuk pengambilan ${FoodFreshness.clock(at)}',
+                    widget.foodName == null
+                        ? 'Gunakan foto makanan. Simulasi tidak mengenali objek atau memastikan keamanan pangan.'
+                        : 'Dinilai untuk pengambilan ${FoodFreshness.clock(at)}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: BagiPorsiColors.muted,
@@ -838,7 +860,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                   ],
                   const SizedBox(height: 16),
                   const Text(
-                    'Hasil berupa simulasi dari warna foto dan waktu masak, bukan pemeriksaan laboratorium. Tetap periksa aroma dan tekstur langsung sebelum makan.',
+                    'Gunakan foto makanan yang jelas dan tidak buram. Simulasi hanya membaca warna dan data waktu jika tersedia. Objek dan keamanan pangan tidak dapat dipastikan.',
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.5,
@@ -884,10 +906,17 @@ class _ResultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text(
+            'Skor simulasi · bukan jaminan keamanan',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Icon(
-                result.fit ? Icons.verified_rounded : Icons.dangerous_rounded,
+                result.fit
+                    ? Icons.info_outline_rounded
+                    : Icons.dangerous_rounded,
                 color: color,
                 size: 30,
               ),

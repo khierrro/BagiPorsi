@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import '../data/food_freshness.dart';
+import '../widgets/feature_widgets.dart';
+import 'cek_kelayakan.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -38,6 +44,7 @@ class _ListingMakananState extends State<ListingMakanan>
   final _scrollController = ScrollController();
   final _greenAreaKey = GlobalKey();
   final _resultsKey = GlobalKey();
+  Timer? _clock;
   bool _keyboardWasOpen = false;
   final _headerState = ValueNotifier<({double blend, double collapse})>((
     blend: 0,
@@ -76,6 +83,9 @@ class _ListingMakananState extends State<ListingMakanan>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
     _scrollController.addListener(_updateHeaderBlend);
   }
 
@@ -95,6 +105,7 @@ class _ListingMakananState extends State<ListingMakanan>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _clock?.cancel();
     _scrollController.removeListener(_updateHeaderBlend);
     _scrollController.dispose();
     _headerState.dispose();
@@ -253,7 +264,12 @@ class _ListingMakananState extends State<ListingMakanan>
   @override
   Widget build(BuildContext context) {
     final query = _searchController.text.trim().toLowerCase();
+    final store = ClaimScope.maybeOf(context)?.store;
     final foods = _foods.where((food) {
+      if ((store?.available(food) ?? food.portionsLeft) <= 0 ||
+          FoodFreshness.of(food.foodName).level == FreshnessLevel.tidakLayak) {
+        return false;
+      }
       final matchesCategory =
           _selectedCategory == 'Semua' ||
           food.categories.contains(_selectedCategory);
@@ -274,9 +290,25 @@ class _ListingMakananState extends State<ListingMakanan>
                 .compareTo(double.parse(b.distance.split(' ').first)),
       );
     } else if (_sortBy == 'Stok terbanyak') {
-      foods.sort((a, b) => b.portionsLeft.compareTo(a.portionsLeft));
+      foods.sort(
+        (a, b) => (store?.available(b) ?? b.portionsLeft).compareTo(
+          store?.available(a) ?? a.portionsLeft,
+        ),
+      );
     }
 
+    final now = DateTime.now();
+    final urgent =
+        foods.where((food) {
+          final limit = FoodFreshness.of(food.foodName).safeUntil();
+          return limit.isAfter(now) &&
+              limit.difference(now) <= const Duration(hours: 4);
+        }).toList()..sort(
+          (a, b) =>
+              FoodFreshness.of(a.foodName)
+                  .safeUntil()
+                  .compareTo(FoodFreshness.of(b.foodName).safeUntil()),
+        );
     return Scaffold(
       backgroundColor: Colors.white,
       body: NotificationListener<ScrollMetricsNotification>(
@@ -303,23 +335,49 @@ class _ListingMakananState extends State<ListingMakanan>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Builder(
-                      builder: (context) {
-                        final claims = ClaimScope.maybeOf(context)?.store;
-                        return FoodWasteSummary(
-                          kgLabel: claims?.wasteSavedLabel ?? '0,0 kg',
-                          portions: claims?.rescuedPortions ?? 0,
-                          onTap: claims == null
-                              ? null
-                              : () => Navigator.of(context).push<void>(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        DampakBaikPage(store: claims),
-                                  ),
-                                ),
-                        );
-                      },
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _shortcut(
+                            Icons.document_scanner_outlined,
+                            'Scan',
+                            const ScanKelayakanPage(),
+                          ),
+                          _shortcut(
+                            Icons.eco_outlined,
+                            store == null || store.rescuedPortions == 0
+                                ? 'Dampak'
+                                : store.wasteSavedLabel,
+                            DampakBaikPage(store: store),
+                          ),
+                          _shortcut(
+                            Icons.menu_book_outlined,
+                            'Panduan',
+                            const PanduanKelayakanPage(),
+                          ),
+                        ],
+                      ),
                     ),
+                    if (urgent.isNotEmpty &&
+                        query.isEmpty &&
+                        _selectedCategory == 'Semua' &&
+                        _selectedPreference == 'Semua' &&
+                        _sortBy == 'Rekomendasi') ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Segera diselamatkan',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _urgentCard(urgent.first),
+                    ],
                     const SizedBox(height: 14),
                     Text(
                       '${foods.length} pilihan makanan tersedia',
@@ -375,6 +433,60 @@ class _ListingMakananState extends State<ListingMakanan>
     );
   }
 
+  Widget _shortcut(IconData icon, String label, Widget page) => TextButton.icon(
+    style: TextButton.styleFrom(
+      foregroundColor: _green,
+      backgroundColor: BagiPorsiColors.mint,
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+    ),
+    onPressed: () =>
+        Navigator.of(context)
+            .push<void>(MaterialPageRoute(builder: (_) => page)),
+    icon: Icon(icon, size: 17),
+    label: Text(label),
+  );
+  Widget _urgentCard(FoodListing food) => Material(
+    color: const Color(0xfffff3e5),
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => openFoodDetails(context, food),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            FoodPhoto(food: food, size: 60, radius: 12),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${food.foodName} · ${food.discountPrice}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Sisa ${FoodFreshness.of(food.foodName).leftLabelAt(DateTime.now())}',
+                    style: const TextStyle(
+                      color: Color(0xff913900),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: _ink),
+          ],
+        ),
+      ),
+    ),
+  );
   Widget _buildNavbar(String query, ({double blend, double collapse}) state) {
     final background = Color.lerp(_headerGreen, Colors.white, state.blend)!;
     final foreground = Color.lerp(Colors.white, Colors.black, state.blend)!;
@@ -591,9 +703,9 @@ class _ListingMakananState extends State<ListingMakanan>
             child: ColoredBox(
               color: _headerGreen,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 34),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 68),
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1299,20 +1411,22 @@ class FoodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final remaining =
-        ClaimScope.maybeOf(context)?.store.available(
-          FoodListing(
-            merchantName,
-            foodName,
-            distance,
-            portionsLeft,
-            originalPrice,
-            discountPrice,
-            imageUrl,
-            isFree,
-            const [],
-          ),
-        ) ??
-        portionsLeft;
+        FoodFreshness.of(foodName).level == FreshnessLevel.tidakLayak
+        ? 0
+        : ClaimScope.maybeOf(context)?.store.available(
+                FoodListing(
+                  merchantName,
+                  foodName,
+                  distance,
+                  portionsLeft,
+                  originalPrice,
+                  discountPrice,
+                  imageUrl,
+                  isFree,
+                  const [],
+                ),
+              ) ??
+              portionsLeft;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -1360,7 +1474,7 @@ class FoodCard extends StatelessWidget {
                             child: Stack(
                               children: [
                                 Positioned.fill(
-                                  child: Image.network(
+                                  child: Image.asset(
                                     imageUrl,
                                     fit: BoxFit.cover,
                                     errorBuilder:
@@ -1371,7 +1485,7 @@ class FoodCard extends StatelessWidget {
                                         ) => const ColoredBox(
                                           color: Color(0xFFEDF3EB),
                                           child: Icon(
-                                            Icons.broken_image_outlined,
+                                            Icons.restaurant_rounded,
                                             size: 28,
                                             color: _green,
                                             semanticLabel:
@@ -1430,7 +1544,53 @@ class FoodCard extends StatelessWidget {
                                   color: _ink,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAF9),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: BagiPorsiColors.border,
+                                  ),
+                                ),
+                                child: Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [
+                                    const Icon(
+                                      Icons.local_offer_rounded,
+                                      size: 13,
+                                      color: BagiPorsiColors.orange,
+                                    ),
+                                    Text(
+                                      discountPrice,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
+                                        color: _green,
+                                      ),
+                                    ),
+                                    Text(
+                                      originalPrice,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: BagiPorsiColors.muted,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              const SizedBox(height: 6),
+                              FreshnessLine(foodName: foodName),
+                              const SizedBox(height: 6),
                               Wrap(
                                 spacing: 5,
                                 runSpacing: 2,
@@ -1490,48 +1650,36 @@ class FoodCard extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  Text.rich(
-                                    TextSpan(
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: _green,
-                                      ),
-                                      children: [
-                                        const TextSpan(text: 'Sisa '),
-                                        TextSpan(
-                                          text: '$remaining porsi',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
-                              FreshnessLine(foodName: foodName),
                             ],
                           ),
                         ),
                         if (onToggleFavorite != null)
                           SizedBox(
-                            width: 34,
-                            height: 34,
+                            width: 48,
+                            height: 48,
                             child: IconButton(
                               tooltip: isFavorite
                                   ? 'Hapus favorit'
                                   : 'Simpan favorit',
                               padding: EdgeInsets.zero,
                               onPressed: onToggleFavorite,
-                              icon: Icon(
-                                isFavorite
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                color: isFavorite
-                                    ? const Color(0xFFE53935)
-                                    : BagiPorsiColors.muted,
-                                size: 22,
+                              icon: AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 200),
+                                child: Icon(
+                                  isFavorite
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  key: ValueKey(isFavorite),
+                                  color: isFavorite
+                                      ? const Color(0xFFE53935)
+                                      : BagiPorsiColors.muted,
+                                  size: 22,
+                                ),
                               ),
                             ),
                           ),
@@ -1548,44 +1696,14 @@ class FoodCard extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAF9),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: BagiPorsiColors.border),
-                            ),
-                            child: Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: [
-                                const Icon(
-                                  Icons.local_offer_rounded,
-                                  size: 13,
-                                  color: BagiPorsiColors.orange,
-                                ),
-                                Text(
-                                  discountPrice,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.2,
-                                    color: _green,
-                                  ),
-                                ),
-                                Text(
-                                  originalPrice,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: BagiPorsiColors.muted,
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                              ],
+                          Text(
+                            remaining > 0
+                                ? '$remaining porsi tersedia'
+                                : 'Tidak tersedia',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: _green,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           Wrap(
@@ -1614,7 +1732,7 @@ class FoodCard extends StatelessWidget {
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 14,
                                   ),
-                                  minimumSize: const Size(0, 36),
+                                  minimumSize: const Size(0, 48),
                                   shape: const StadiumBorder(),
                                 ),
                                 child: Row(

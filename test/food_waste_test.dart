@@ -136,7 +136,7 @@ void main() {
     // Frame pertama memulai animasi pindai; baru kemudian waktu dimajukan.
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
-    expect(find.text('Layak dikonsumsi'), findsOneWidget);
+    expect(find.text('Masih dalam jadwal konsumsi'), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(

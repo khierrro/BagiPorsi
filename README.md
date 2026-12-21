@@ -4,6 +4,18 @@
 
 ---
 
+## Versi 2.3.0 (23)
+
+- Beranda menyorot satu makanan dengan batas konsumsi terdekat dalam empat jam. Gunakan Scan, Dampak, dan Panduan untuk membuka fitur terkait. Setelah ada pengambilan, tombol Dampak menampilkan kilogram yang diselamatkan.
+- Peta ilustrasi menyediakan pilihan daftar, penanda toko, dan legenda. Pilihan menu, alasan surplus, stok, dan waktu produksi adalah data contoh. Tanyakan kandungan bahan dan alergen kepada penjual.
+- Klaim dan riwayat tersimpan lokal. Chat adalah simulasi dalam sesi aplikasi. QR hanya digunakan untuk demo. Poin, lencana, berat makanan dan emisi ditampilkan setelah konfirmasi pengambilan.
+- Katalog dan gambar kategori dibundel di APK sehingga dapat dilihat tanpa koneksi. Untuk membuat APK gunakan `flutter build apk --release` setelah menyiapkan SDK dan dependensi Android. Konfigurasi proyek memakai kunci debug untuk distribusi uji internal.
+- Pengujian anonim membutuhkan berkas APK saja. ZIP sumber memuat identitas tim di README.
+
+### Kredit foto
+- [Nasi Uduk Betawi](https://commons.wikimedia.org/wiki/File:Nasi_Uduk_Betawi.jpg) oleh Gunawan Kartapranata, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Foto dibundel tanpa perubahan.
+- Foto katalog lama dari Unsplash untuk [roti](https://images.unsplash.com/photo-1509440159596-0249088772ff), [sayur](https://images.unsplash.com/photo-1540420773420-3366772f4999) dan [buah](https://images.unsplash.com/photo-1619566636858-adf3ef46400b).
+
 ## Tim Pengembang (Kelompok T08 – Claude Code)
 
 | Nama Anggota | NIM | Fokus Pengembangan |
@@ -23,7 +35,7 @@ Berbeda dari aplikasi pesan-antar makanan biasa, BagiPorsi menempatkan **keamana
 - **Waktu produksi** dari toko (tanggal dan jam makanan dibuat) di Detail Makanan. Persentase dan level kelayakan dinilai untuk perkiraan waktu ambil (30 menit dari sekarang), dan makanan yang melewati batas aman tidak bisa diambil.
 - **Jadwal pengambilan di Checkout**: tanggal dipilih lewat DatePicker (dibatasi sampai batas aman) dan jam lewat TimePicker format 24 jam. Jadwal yang sudah lewat atau melewati batas aman ditolak.
 - **Panduan cek kelayakan makanan** (lihat, cium, raba, cek waktu) dengan tips khusus per makanan.
-- **Scan kelayakan** dari foto makanan (layak/tidak layak beserta indikatornya) yang dinilai pada perkiraan waktu ambil. Pengguna bisa **mengunggah foto sendiri** dari kamera atau galeri (`image_picker`); warna foto dianalisis untuk pencahayaan, bercak gelap, dan warna mirip jamur (simulasi, bukan model AI).
+- **Scan visual** menggunakan foto kamera atau galeri untuk memperkirakan pencahayaan, kontras dan sebaran warna. Detail sangat rendah dapat memicu saran ambil ulang. Tanpa unggahan, hasil menggunakan simulasi waktu dari katalog. Fitur ini tidak mengenali objek, bakteri atau alergen dan tidak menentukan keamanan pangan.
 - **Food waste yang telah dikurangi** (kg) dan estimasi emisi CO₂e yang dihindari, tampil di Beranda, Profil, dan Dampak Baikmu. Asumsi: 0,4 kg per porsi dan 2,5 kg CO₂e per kg makanan.
 
 ## Fitur Utama
@@ -103,7 +115,7 @@ lib/
 
 ## Cara Menjalankan Aplikasi
 
-1. Pastikan **Flutter SDK** (`^3.11.1`) telah terpasang:
+1. Pastikan **Flutter SDK** dengan Dart `^3.11.1` telah terpasang:
    ```bash
    flutter --version
    ```

@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 /// bercak gelap, dan warna hijau-keabuan yang mirip jamur), bukan model AI.
 class PhotoCheck {
   const PhotoCheck({
+    this.lowDetail = false,
     required this.brightness,
     required this.darkSpotRatio,
     required this.moldRatio,
@@ -22,6 +23,7 @@ class PhotoCheck {
   /// Porsi piksel hijau/biru-keabuan kusam, warna khas jamur (0..1).
   final double moldRatio;
 
+  final bool lowDetail;
   bool get tooDark => brightness < 0.18;
   bool get tooBright => brightness > 0.93;
   bool get unclear => tooDark || tooBright;
@@ -85,11 +87,18 @@ class PhotoCheck {
       }
     }
     final mean = sum / count;
+    // Very low variation in neighbouring samples can indicate blur or a blank photo.
+    var contrast = 0.0;
+    for (var i = 1; i < count; i++) {
+      contrast += (values[i] - values[i - 1]).abs();
+    }
+
     final sorted = [...values]..sort();
     final median = sorted[count ~/ 2];
     final darkLimit = median * 0.45;
     final dark = values.where((v) => v < darkLimit).length;
     return PhotoCheck(
+      lowDetail: contrast / count < .008,
       brightness: mean,
       darkSpotRatio: dark / count,
       moldRatio: moldy / count,

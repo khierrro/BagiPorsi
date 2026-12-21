@@ -15,6 +15,7 @@ class PoinKamuPage extends StatelessWidget {
     final activeStore = store ?? ClaimScope.maybeOf(context)?.store;
     final points = activeStore?.points ?? 0;
     final level = activeStore?.levelTitle ?? 'Pemula Pangan';
+    final goal = points < 30 ? 30 : 100;
     final collected = activeStore?.collected ?? const <FoodClaim>[];
 
     final levels = [
@@ -114,6 +115,40 @@ class PoinKamuPage extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(
+                        value: (points / goal).clamp(0.0, 1.0),
+                        semanticsLabel: 'Progres poin',
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        points >= 100
+                            ? 'Level tertinggi tercapai'
+                            : '${goal - points} poin lagi menuju ${points < 30 ? "Penyelamat Porsi" : "Pahlawan Zero Hunger"}',
+                        textAlign: TextAlign.center,
+                      ),
+                      if (points > 0) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            for (final badge in [
+                              'Porsi pertama',
+                              if (points >= 30) 'Tiga porsi',
+                              if (points >= 100) 'Sepuluh porsi',
+                            ])
+                              Chip(
+                                avatar: const Icon(
+                                  Icons.workspace_premium_rounded,
+                                  color: BagiPorsiColors.green,
+                                ),
+                                label: Text(badge),
+                              ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       Text(
                         points == 0
@@ -274,26 +309,26 @@ class PoinKamuPage extends StatelessWidget {
                                       color: BagiPorsiColors.muted,
                                     ),
                                   ),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: BagiPorsiColors.mint,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '+${claim.pointsEarned} poin',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: BagiPorsiColors.green,
+                                      ),
+                                    ),
+                                  ),
                                 ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: BagiPorsiColors.mint,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                '+${claim.pointsEarned} poin',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: BagiPorsiColors.green,
-                                ),
                               ),
                             ),
                           ],
@@ -753,7 +788,7 @@ class TentangBagiPorsiPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       const Text(
-                        'Porsi baik untuk semua',
+                        'BagiPorsi 2.3 · Porsi baik untuk semua',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -766,6 +801,14 @@ class TentangBagiPorsiPage extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           height: 1.5,
+                          color: BagiPorsiColors.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const SelectableText(
+                        'Foto Nasi Uduk Betawi © Gunawan Kartapranata, Wikimedia Commons. CC BY-SA 3.0.\nhttps://commons.wikimedia.org/wiki/File:Nasi_Uduk_Betawi.jpg\nhttps://creativecommons.org/licenses/by-sa/3.0/\nFoto roti, buah dan sayuran dari Unsplash.',
+                        style: TextStyle(
+                          fontSize: 12,
                           color: BagiPorsiColors.muted,
                         ),
                       ),

@@ -25,8 +25,14 @@ Uint8List _mix(List<int> base, List<int> spot, double ratio) {
 /// Membuat foto PNG berwarna polos untuk simulasi unggahan.
 Future<Uint8List> _png(Color color) async {
   final recorder = ui.PictureRecorder();
-  Canvas(recorder)
-      .drawRect(const Rect.fromLTWH(0, 0, 40, 30), Paint()..color = color);
+  final canvas = Canvas(recorder);
+  canvas.drawRect(const Rect.fromLTWH(0, 0, 40, 30), Paint()..color = color);
+  for (var x = 0.0; x < 40; x += 8) {
+    canvas.drawRect(
+      Rect.fromLTWH(x, 0, 4, 30),
+      Paint()..color = const Color(0x55000000),
+    );
+  }
   final image = await recorder.endRecording().toImage(40, 30);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
@@ -35,6 +41,9 @@ Future<Uint8List> _png(Color color) async {
 
 void main() {
   group('Analisis warna foto', () {
+    test('Bidang polos ditandai sebagai foto minim detail', () {
+      expect(PhotoCheck.fromRgba(_solid(180, 120, 70)).lowDetail, isTrue);
+    });
     test('Roti kecokelatan merata dinilai normal', () {
       final check = PhotoCheck.fromRgba(_solid(196, 140, 82));
       expect(check.unclear, isFalse);
@@ -143,7 +152,7 @@ void main() {
     await tester.tap(scan);
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
-    expect(find.text('Tampak layak'), findsOneWidget);
+    expect(find.text('Tidak ada indikasi visual mencurigakan'), findsOneWidget);
     expect(find.text('Pencahayaan foto'), findsOneWidget);
 
     await tester.pumpAndSettle();

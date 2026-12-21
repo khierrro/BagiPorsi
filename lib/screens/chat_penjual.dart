@@ -23,6 +23,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
     text: widget.store.draftFor(widget.restaurant.merchantName),
   );
   final _messageFocus = FocusNode();
+  bool _collapsed = false;
 
   @override
   void dispose() {
@@ -97,7 +98,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
                       const SizedBox(width: 5),
                       const Flexible(
                         child: Text(
-                          'Chat toko',
+                          'Simulasi lokal',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -114,6 +115,11 @@ class _ChatPenjualState extends State<ChatPenjual> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: _collapsed ? 'Tampilkan ringkasan' : 'Ciutkan ringkasan',
+            icon: Icon(_collapsed ? Icons.expand_more : Icons.expand_less),
+            onPressed: () => setState(() => _collapsed = !_collapsed),
+          ),
           PopupMenuButton<bool>(
             tooltip: 'Opsi percakapan',
             // Hanya mengatur percakapan; status klaim tidak berubah.
@@ -145,7 +151,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
           children: [
             // Ringkasan makanan dan info klaim dibatasi tingginya agar area
             // pesan dan kolom input tetap muat saat teks diperbesar.
-            if (constraints.maxHeight > 380)
+            if (!_collapsed && constraints.maxHeight > 380)
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight: constraints.maxHeight * .35,
@@ -170,8 +176,31 @@ class _ChatPenjualState extends State<ChatPenjual> {
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
                     itemCount: messages.length,
-                    itemBuilder: (context, index) =>
-                        _buildChatBubble(messages[messages.length - 1 - index]),
+                    itemBuilder: (context, index) {
+                      final i = messages.length - 1 - index;
+                      final date = messages[i].createdAt;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (i == 0 ||
+                              !DateUtils.isSameDay(
+                                date,
+                                messages[i - 1].createdAt,
+                              ))
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                DateUtils.isSameDay(date, DateTime.now())
+                                    ? 'Hari ini'
+                                    : '${date.day}/${date.month}/${date.year}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          _buildChatBubble(messages[i]),
+                        ],
+                      );
+                    },
                   );
                 },
               ),
@@ -335,6 +364,8 @@ class _ChatPenjualState extends State<ChatPenjual> {
         for (final text in [
           'Apakah masih tersedia?',
           'Kapan makanan ini dimasak?',
+          'Bagaimana cara penyimpanannya?',
+          'Apa saja bahan dan alergennya?',
           'Saya sedang menuju lokasi',
           'Sudah sampai',
         ])
@@ -400,6 +431,8 @@ class _ChatPenjualState extends State<ChatPenjual> {
                 'Apakah masih tersedia?',
                 'Bisa diambil jam berapa?',
                 'Kapan makanan ini dimasak?',
+                'Bagaimana cara penyimpanannya?',
+                'Apa saja bahan dan alergennya?',
               ])
                 ActionChip(
                   label: Text(

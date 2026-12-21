@@ -25,8 +25,7 @@ class FreshnessBadge extends StatelessWidget {
         Flexible(
           child: Text(
             level.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+
             style: TextStyle(
               fontSize: compact ? 10 : 11,
               fontWeight: FontWeight.w800,
@@ -55,7 +54,9 @@ class FreshnessLine extends StatelessWidget {
       children: [
         FreshnessBadge(level: f.level, compact: true),
         Text(
-          'Konsumsi sebelum ${FoodFreshness.clock(f.safeUntil())}',
+          f.level == FreshnessLevel.tidakLayak
+              ? 'Batas konsumsi terlewati'
+              : 'Sisa ${f.leftLabelAt(DateTime.now())} · sebelum ${FoodFreshness.clock(f.safeUntil())}',
           style: const TextStyle(fontSize: 11, color: BagiPorsiColors.muted),
         ),
       ],
@@ -137,7 +138,7 @@ class FreshnessPanel extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Tingkat kelayakan saat diambil',
+            'Estimasi kesegaran saat diambil',
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -185,7 +186,7 @@ class FreshnessPanel extends StatelessWidget {
               Text(
                 level == FreshnessLevel.tidakLayak
                     ? f.leftLabelAt(evaluateAt)
-                    : 'Sisa aman ${f.leftLabelAt(evaluateAt)}',
+                    : 'Sisa waktu ${f.leftLabelAt(evaluateAt)}',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,

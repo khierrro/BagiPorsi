@@ -5,12 +5,12 @@ abstract final class BagiPorsiColors {
   static const green = Color(0xFF006B50);
   static const deepGreen = Color(0xFF005747);
   static const ink = Color(0xFF183C32);
-  static const mint = Color(0xFFEAF9F5);
+  static const mint = Color(0xFFE6F5ED);
   static const lime = Color(0xFFE6F3DA);
   static const canvas = Color(0xFFF7F8F7);
   static const border = Color(0xFFE6EAE8);
-  static const muted = Color(0xFF717471);
-  static const orange = Color(0xFFFF6D00);
+  static const muted = Color(0xFF58665F);
+  static const orange = Color(0xFFB84700);
 }
 
 abstract final class BagiPorsiTheme {

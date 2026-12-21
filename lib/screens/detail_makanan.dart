@@ -1,3 +1,5 @@
+import 'cek_kelayakan.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -224,6 +226,18 @@ class _DetailMakananState extends State<DetailMakanan> {
                           const Text('Menu tersedia', style: _sectionTitle),
                           const SizedBox(height: 12),
                           _buildFeaturedMenuCard(),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Alasan surplus · ${_food.surplusReason}',
+                            style: _bodyStyle,
+                          ),
+                          const Text(
+                            'Contoh katalog. Bahan dan alergen belum dikonfirmasi. Tanyakan kepada toko sebelum mengambil.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: BagiPorsiColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 22),
                           const Text('Waktu produksi', style: _sectionTitle),
                           const SizedBox(height: 10),
@@ -240,10 +254,74 @@ class _DetailMakananState extends State<DetailMakanan> {
                             foodName: widget.foodName,
                             evaluateAt: _pickupAt,
                           ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'Estimasi berdasarkan waktu dari toko. Kondisi makanan tetap perlu diperiksa langsung.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: BagiPorsiColors.muted,
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () =>
+                                    Navigator.of(context).push<void>(
+                                      MaterialPageRoute(
+                                        builder: (_) => PanduanKelayakanPage(
+                                          foodName: widget.foodName,
+                                          imageUrl: _food.imageUrl,
+                                          evaluateAt: _pickupAt,
+                                        ),
+                                      ),
+                                    ),
+                                icon: const Icon(Icons.menu_book_outlined),
+                                label: const Text('Panduan cek'),
+                              ),
+                              TextButton.icon(
+                                onPressed: () =>
+                                    Navigator.of(context).push<void>(
+                                      MaterialPageRoute(
+                                        builder: (_) => ScanKelayakanPage(
+                                          foodName: widget.foodName,
+                                          imageUrl: _food.imageUrl,
+                                          evaluateAt: _pickupAt,
+                                        ),
+                                      ),
+                                    ),
+                                icon: const Icon(
+                                  Icons.document_scanner_outlined,
+                                ),
+                                label: const Text('Scan makanan'),
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 22),
                           const Text('Atur jumlah porsi', style: _sectionTitle),
                           const SizedBox(height: 10),
                           _buildQuantity(),
+                          if (_available > 0) ...[
+                            const SizedBox(height: 12),
+                            Semantics(
+                              liveRegion: true,
+                              child: AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 200),
+                                child: Text(
+                                  'Dengan mengambil $_quantity porsi, kamu berpotensi mencegah ${(_quantity * ClaimStore.kgPerPortion).toStringAsFixed(1).replaceAll('.', ',')} kg makanan terbuang.',
+                                  key: ValueKey(_quantity),
+                                  style: const TextStyle(
+                                    color: BagiPorsiColors.green,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 20),
                           const _PickupNote(),
                           const SizedBox(height: 8),
@@ -354,8 +432,8 @@ class _DetailMakananState extends State<DetailMakanan> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.network(
-                widget.imageUrl,
+              Image.asset(
+                _food.imageUrl,
                 fit: BoxFit.cover,
                 semanticLabel: widget.foodName,
                 errorBuilder: (context, error, stackTrace) => const ColoredBox(
@@ -449,8 +527,8 @@ class _DetailMakananState extends State<DetailMakanan> {
           child: SizedBox(
             width: 82,
             height: 82,
-            child: Image.network(
-              widget.imageUrl,
+            child: Image.asset(
+              _food.imageUrl,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => const ColoredBox(
                 color: BagiPorsiColors.mint,
@@ -590,8 +668,8 @@ class _DetailMakananState extends State<DetailMakanan> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
-                  widget.imageUrl,
+                Image.asset(
+                  _food.imageUrl,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) =>
                       const ColoredBox(

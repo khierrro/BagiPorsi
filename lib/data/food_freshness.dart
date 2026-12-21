@@ -6,21 +6,21 @@ enum FreshnessLevel {
     'Segar',
     'Kualitas terbaik, ideal dikonsumsi segera.',
     Icons.eco_rounded,
-    Color(0xFF1B7F3B),
+    Color(0xFF116734),
     Color(0xFFE3F5E8),
   ),
   baik(
     'Baik',
-    'Masih baik dan aman, sebaiknya dikonsumsi hari ini.',
+    'Periksa kondisi dan riwayat penyimpanan sebelum mengambil.',
     Icons.thumb_up_alt_rounded,
-    Color(0xFF8A6100),
+    Color(0xFF755000),
     Color(0xFFFFF3D6),
   ),
   cukup(
     'Cukup',
-    'Masih dalam batas aman, konsumsi secepatnya.',
+    'Mendekati batas waktu yang dicantumkan toko.',
     Icons.schedule_rounded,
-    Color(0xFFC25B00),
+    Color(0xFF944000),
     Color(0xFFFFE9D6),
   ),
   tidakLayak(
@@ -72,9 +72,8 @@ class FoodFreshness {
   static final DateTime _sessionStart = DateTime.now();
 
   /// Waktu makanan dimasak. [ref] hanya untuk pengujian.
-  DateTime cookedAt([DateTime? ref]) => (ref ?? _sessionStart).subtract(
-    Duration(minutes: minutesSinceCooked),
-  );
+  DateTime cookedAt([DateTime? ref]) =>
+      (ref ?? _sessionStart).subtract(Duration(minutes: minutesSinceCooked));
 
   /// Batas aman konsumsi.
   DateTime safeUntil([DateTime? ref]) =>
@@ -142,14 +141,16 @@ class FoodFreshness {
       process: 'Dimasak',
       minutesSinceCooked: 150,
       safeMinutes: 360,
-      storage: 'Jangan dibiarkan di suhu ruang lebih dari 4-6 jam.',
+      storage:
+          'Tanyakan waktu dan cara penyimpanan nasi serta lauk kepada toko.',
       checks: ['Nasi tidak berlendir', 'Tidak berbau asam', 'Lauk tidak basi'],
     ),
     'Paket Sayuran Segar': FoodFreshness(
       process: 'Dikemas',
       minutesSinceCooked: 600,
       safeMinutes: 4920, // sisa waktu aman 3 hari dari sekarang
-      storage: 'Simpan di kulkas (lemari pendingin) bila tidak langsung dimasak.',
+      storage:
+          'Simpan di kulkas (lemari pendingin) bila tidak langsung dimasak.',
       checks: ['Daun tidak layu/menguning', 'Tidak ada bagian berlendir'],
     ),
     'Paket Buah Campur': FoodFreshness(
