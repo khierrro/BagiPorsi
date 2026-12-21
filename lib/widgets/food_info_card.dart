@@ -135,3 +135,55 @@ class FoodInfoCard extends StatelessWidget {
     );
   }
 }
+
+/// Hasil scan foto dari toko. Pembeli hanya membaca; toko yang memindai.
+class StoreScanCard extends StatelessWidget {
+  const StoreScanCard({super.key, required this.foodName});
+
+  final String foodName;
+
+  @override
+  Widget build(BuildContext context) {
+    final note = FoodInfo.of(foodName).scanNote;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: BagiPorsiColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Data contoh · simulasi hasil scan',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: BagiPorsiColors.orange,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            note ?? 'Hasil scan belum tersedia dari toko.',
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.5,
+              color: BagiPorsiColors.ink,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Foto tidak dapat memastikan keamanan makanan atau mendeteksi alergen.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: BagiPorsiColors.muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

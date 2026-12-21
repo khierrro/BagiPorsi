@@ -5,6 +5,7 @@ class FoodInfo {
     required this.ingredients,
     required this.allergens,
     required this.halal,
+    this.scanNote,
   });
 
   final String ingredients;
@@ -15,24 +16,32 @@ class FoodInfo {
   /// Status halal menurut keterangan penjual. `null` berarti belum dicantumkan.
   final bool? halal;
 
+  /// Catatan contoh hasil scan foto oleh toko. `null` berarti belum tersedia.
+  final String? scanNote;
+
   static const _byFood = <String, FoodInfo>{
     'Roti Gandum & Croissant': FoodInfo(
-      ingredients: 'Tepung gandum, mentega, ragi, gula, garam',
-      allergens: ['Gluten', 'Susu', 'Telur'],
+      scanNote: 'Permukaan roti kecokelatan dan kering. Tidak tampak bercak pada bagian yang terlihat.',
+      ingredients: 'Tepung gandum, mentega, telur, ragi, gula, garam, biji bunga matahari, wijen',
+      allergens: ['Gluten', 'Susu', 'Telur', 'Wijen'],
       halal: true,
     ),
     'Nasi Uduk Komplit': FoodInfo(
-      ingredients: 'Nasi santan, telur dadar, tempe orek, bihun, sambal kacang, bawang goreng',
+      scanNote: 'Warna nasi dan lauk merata. Sebagian lauk tertutup kerupuk sehingga tidak terlihat pada foto.',
+      ingredients: 'Nasi santan, telur balado, tempe goreng, bihun, sambal kacang, kerupuk',
       allergens: ['Telur', 'Kacang', 'Kedelai'],
       halal: true,
     ),
     'Paket Sayuran Segar': FoodInfo(
-      ingredients: 'Bayam, wortel, brokoli, buncis (mentah)',
+      scanNote: 'Daun tampak hijau. Tidak tampak bagian layu pada permukaan.',
+      ingredients:
+          'Bayam, wortel, tomat, timun, lobak, paprika, kol ungu (mentah)',
       allergens: [],
       halal: true,
     ),
     'Paket Buah Campur': FoodInfo(
-      ingredients: 'Semangka, melon, nanas, pepaya (potong)',
+      scanNote: 'Warna buah tampak merata pada bagian yang terlihat.',
+      ingredients: 'Anggur, mangga, nanas, kiwi, apel, belimbing',
       allergens: [],
       halal: true,
     ),

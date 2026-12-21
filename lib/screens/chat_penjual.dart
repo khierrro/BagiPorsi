@@ -222,6 +222,11 @@ class _ChatPenjualState extends State<ChatPenjual> {
     );
   }
 
+  /// Sisa porsi terkini setelah dikurangi klaim, bukan stok awal katalog.
+  int get _available =>
+      ClaimScope.maybeOf(context)?.store.available(widget.restaurant) ??
+      widget.restaurant.portionsLeft;
+
   Widget _buildFoodSummary() => Padding(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
     child: Material(
@@ -257,7 +262,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${widget.restaurant.discountPrice} · Sisa ${widget.restaurant.portionsLeft} porsi',
+                      '${widget.restaurant.discountPrice} · Sisa $_available porsi',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,

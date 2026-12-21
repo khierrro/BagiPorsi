@@ -264,6 +264,13 @@ class _DetailMakananState extends State<DetailMakanan> {
                             ),
                           ),
                           const SizedBox(height: 22),
+                          const Text(
+                            'Hasil scan foto dari toko',
+                            style: _sectionTitle,
+                          ),
+                          const SizedBox(height: 10),
+                          StoreScanCard(foodName: widget.foodName),
+                          const SizedBox(height: 22),
                           const Text('Bahan & alergen', style: _sectionTitle),
                           const SizedBox(height: 10),
                           FoodInfoCard(foodName: widget.foodName),
