@@ -792,7 +792,7 @@ class TentangBagiPorsiPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       const Text(
-                        'BagiPorsi 2.5 · Porsi baik untuk semua',
+                        'BagiPorsi 2.6 · Porsi baik untuk semua',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,

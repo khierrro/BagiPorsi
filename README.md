@@ -4,8 +4,10 @@
 
 ---
 
-## Versi 2.5.0 (26)
+## Versi 2.6.0 (27)
 
+- Logo aplikasi baru (tangan dan hati) untuk Android dan web, menggantikan logo bawaan Flutter.
+- Pintasan Scan, Dampak, dan Panduan di Beranda sama lebar.
 - Detail Makanan menampilkan **hasil scan foto dari toko** sebagai catatan contoh yang hanya bisa dibaca. Pengguna tetap bisa memindai fotonya sendiri lewat menu Scan di Beranda atau Profil.
 - Sisa porsi di Chat mengikuti klaim terbaru.
 - Beranda menyorot satu makanan dengan batas konsumsi terdekat dalam empat jam. Gunakan Scan, Dampak, dan Panduan untuk membuka fitur terkait. Setelah ada pengambilan, tombol Dampak menampilkan kilogram yang diselamatkan.
@@ -136,3 +138,9 @@ lib/
    flutter analyze
    flutter test
    ```
+
+## Logo Aplikasi
+
+Ikon aplikasi memakai tangan dan hati putih di latar hijau, sama dengan logo di header aplikasi (`Icons.volunteer_activism_outlined`, Material Icons, Apache 2.0). Ikon sudah terpasang untuk Android (ikon biasa dan *adaptive icon*) serta web. Untuk membuat ulang, jalankan `python tool/generate_icons.py <path font Material Icons>` (butuh Pillow; lokasi font tertulis di dalam skrip).
+
+Build APK: `flutter build apk --release` (hasil di `build/app/outputs/flutter-apk/app-release.apk`).

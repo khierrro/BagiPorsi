@@ -342,7 +342,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
     'Menganalisis warna dan permukaan…',
     'Mengukur pencahayaan…',
     'Membandingkan pola warna…',
-    'Menyiapkan hasil simulasi…',
+    'Menyiapkan hasil…',
   ];
 
   @override
@@ -477,7 +477,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
         check != null &&
         (check.darkSpots == PhotoLevel.warn || check.mold == PhotoLevel.warn);
     const photoBadAdvice =
-        'Ada area gelap atau warna yang perlu diperiksa. Simulasi tidak dapat membedakan warna alami dan tanda kerusakan.';
+        'Ada area gelap atau warna yang perlu diperiksa. Pemeriksaan ini hanya membaca warna, jadi tidak dapat membedakan warna alami dan tanda kerusakan.';
 
     // Foto umum dari Profil: belum ada data waktu masak.
     if (widget.foodName == null) {
@@ -680,7 +680,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                         SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'Simulasi pemeriksaan visual',
+                            'Perkiraan dari warna foto',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -804,7 +804,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                   const SizedBox(height: 2),
                   Text(
                     widget.foodName == null
-                        ? 'Gunakan foto makanan. Simulasi tidak mengenali objek atau memastikan keamanan pangan.'
+                        ? 'Gunakan foto makanan. Pemeriksaan hanya membaca warna dan tidak memastikan keamanan pangan.'
                         : 'Dinilai untuk pengambilan ${FoodFreshness.clock(at)}',
                     style: const TextStyle(
                       fontSize: 12,
@@ -860,7 +860,7 @@ class _ScanKelayakanPageState extends State<ScanKelayakanPage>
                   ],
                   const SizedBox(height: 16),
                   const Text(
-                    'Gunakan foto makanan yang jelas dan tidak buram. Simulasi hanya membaca warna dan data waktu jika tersedia. Objek dan keamanan pangan tidak dapat dipastikan.',
+                    'Gunakan foto makanan yang jelas dan tidak buram. Pemeriksaan hanya membaca warna dan data waktu jika tersedia. Objek dan keamanan pangan tidak dapat dipastikan.',
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.5,
@@ -907,7 +907,7 @@ class _ResultCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Skor simulasi · bukan jaminan keamanan',
+            'Skor perkiraan · bukan jaminan keamanan',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),

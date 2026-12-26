@@ -157,7 +157,7 @@ class StoreScanCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Data contoh · simulasi hasil scan',
+            'Data contoh · hasil scan dari toko',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,

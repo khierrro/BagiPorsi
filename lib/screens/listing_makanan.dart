@@ -356,33 +356,25 @@ class _ListingMakananState extends State<ListingMakanan>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          _shortcut(
-                            Icons.document_scanner_outlined,
-                            'Scan',
-                            const ScanKelayakanPage(),
-                          ),
-                          _shortcut(
-                            Icons.eco_outlined,
-                            store == null || store.rescuedPortions == 0
-                                ? 'Dampak'
-                                : store.wasteSavedLabel,
-                            DampakBaikPage(store: store),
-                          ),
-                          _shortcut(
-                            Icons.menu_book_outlined,
-                            'Panduan',
-                            const PanduanKelayakanPage(),
-                          ),
-                        ],
+                    _buildShortcuts([
+                      (
+                        Icons.document_scanner_outlined,
+                        'Scan',
+                        const ScanKelayakanPage(),
                       ),
-                    ),
+                      (
+                        Icons.eco_outlined,
+                        store == null || store.rescuedPortions == 0
+                            ? 'Dampak'
+                            : store.wasteSavedLabel,
+                        DampakBaikPage(store: store),
+                      ),
+                      (
+                        Icons.menu_book_outlined,
+                        'Panduan',
+                        const PanduanKelayakanPage(),
+                      ),
+                    ]),
                     if (urgent.isNotEmpty &&
                         query.isEmpty &&
                         _selectedCategory == 'Semua' &&
@@ -454,19 +446,49 @@ class _ListingMakananState extends State<ListingMakanan>
     );
   }
 
-  Widget _shortcut(IconData icon, String label, Widget page) => TextButton.icon(
+  /// Tiga pintasan dibuat sama lebar dan memenuhi baris, tanpa celah besar di
+  /// antaranya. Pada teks sangat besar tombol turun ke baris berikutnya.
+  Widget _buildShortcuts(List<(IconData, String, Widget)> items) {
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    if (scale > 1.4) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [for (final i in items) _shortcut(i.$1, i.$2, i.$3)],
+      );
+    }
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _shortcut(items[i].$1, items[i].$2, items[i].$3, fill: true),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _shortcut(
+    IconData icon,
+    String label,
+    Widget page, {
+    bool fill = false,
+  }) => TextButton.icon(
     style: TextButton.styleFrom(
       foregroundColor: _green,
       backgroundColor: BagiPorsiColors.mint,
-      minimumSize: const Size(0, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 9),
+      minimumSize: const Size(0, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
     ),
     onPressed: () =>
         Navigator.of(context)
             .push<void>(MaterialPageRoute(builder: (_) => page)),
     icon: Icon(icon, size: 17),
-    label: Text(label),
+    label: fill
+        ? FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1))
+        : Text(label),
   );
   Widget _urgentCard(FoodListing food) => Material(
     color: const Color(0xfffff3e5),

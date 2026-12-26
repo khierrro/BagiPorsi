@@ -98,7 +98,7 @@ class _ChatPenjualState extends State<ChatPenjual> {
                       const SizedBox(width: 5),
                       const Flexible(
                         child: Text(
-                          'Simulasi lokal',
+                          'Chat toko',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

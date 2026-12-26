@@ -280,7 +280,7 @@ class _KlaimSayaState extends State<KlaimSaya> with WidgetsBindingObserver {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Laporan tersimpan di aplikasi (simulasi, tidak dikirim ke toko).',
+          'Laporan tersimpan di aplikasi ini dan belum dikirim ke toko.',
         ),
       ),
     );
